@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Controller;
+namespace App\Controller\Settings;
 
 use App\Entity\User;
-use App\Form\LanguageType;
-use App\Form\ProfileType;
+use App\Form\AccountType;
 use App\Repository\UserRepository;
 use App\Security\TotpSecretEncryptor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,9 +17,18 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class ProfileController extends AbstractController
+/**
+ * Account and security: name, e-mail, password. 2FA is the TwoFactorController.
+ */
+class AccountController extends AbstractController
 {
-    #[Route('/profile', name: 'app_profile')]
+    #[Route('/settings', name: 'app_settings')]
+    public function index(): Response
+    {
+        return $this->redirectToRoute('app_settings_account');
+    }
+
+    #[Route('/settings/account', name: 'app_settings_account')]
     public function edit(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -32,7 +40,7 @@ class ProfileController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        $form = $this->createForm(ProfileType::class, ['name' => $user->getName(), 'email' => $user->getEmail()]);
+        $form = $this->createForm(AccountType::class, ['name' => $user->getName(), 'email' => $user->getEmail()]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -41,47 +49,28 @@ class ProfileController extends AbstractController
             $conflict = $userRepository->findOneByEmail($data['email']);
 
             if (!$passwordHasher->isPasswordValid($user, $currentPassword)) {
-                $form->get('currentPassword')->addError(new FormError($translator->trans('profile.error.password')));
+                $form->get('currentPassword')->addError(new FormError($translator->trans('account.error.password')));
             } elseif (null !== $conflict && $conflict !== $user) {
-                $form->get('email')->addError(new FormError($translator->trans('profile.error.email')));
+                $form->get('email')->addError(new FormError($translator->trans('account.error.email')));
             } else {
-                $this->applyProfile($user, $data, $passwordHasher);
+                $this->applyAccount($user, $data, $passwordHasher);
                 $entityManager->flush();
-                $this->addFlash('success', 'profile.updated');
+                $this->addFlash('success', 'account.updated');
 
-                return $this->redirectToRoute('app_profile');
+                return $this->redirectToRoute('app_settings_account');
             }
         }
 
-        return $this->render('profile/edit.html.twig', [
+        return $this->render('settings/account.html.twig', [
             'form' => $form,
-            'languageForm' => $this->createForm(LanguageType::class, ['locale' => $user->getLocale() ?? ''], ['action' => $this->generateUrl('app_profile_language')]),
             'twoFactorAvailable' => $encryptor->isConfigured(),
         ]);
-    }
-
-    #[Route('/profile/language', name: 'app_profile_language', methods: ['POST'])]
-    public function language(Request $request, EntityManagerInterface $entityManager): Response
-    {
-        /** @var User $user */
-        $user = $this->getUser();
-
-        $form = $this->createForm(LanguageType::class);
-        $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
-            $locale = $form->getData()['locale'] ?? null;
-            $user->setLocale(null !== $locale && '' !== $locale ? $locale : null);
-            $entityManager->flush();
-            $this->addFlash('success', 'profile.language_saved');
-        }
-
-        return $this->redirectToRoute('app_profile');
     }
 
     /**
      * @param array<string, mixed> $data
      */
-    private function applyProfile(User $user, array $data, UserPasswordHasherInterface $passwordHasher): void
+    private function applyAccount(User $user, array $data, UserPasswordHasherInterface $passwordHasher): void
     {
         $user->setName($data['name']);
         $user->setEmail($data['email']);

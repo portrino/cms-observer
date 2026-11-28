@@ -1,0 +1,17 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{% block settings_title %}{{ 'settings.planning'|trans }}{% endblock %}
+
+{% block settings_content %}
+<div class="card">
+    <div class="card-body">
+        <p class="text-muted">{{ 'settings.intro'|trans }}</p>
+        {{ form_start(form) }}
+            {{ form_row(form.defaultHourlyRate) }}
+            {{ form_row(form.defaultManagementPercent) }}
+            {{ form_row(form.packagistVendors) }}
+            <button type="submit" class="btn btn-tertiary d-inline-flex align-items-center gap-1">{{ icon('save') }} {{ 'common.save'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+</div>
+{% endblock %}

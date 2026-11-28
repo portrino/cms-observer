@@ -17,7 +17,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 /**
  * @extends AbstractType<array<string, mixed>>
  */
-class ProfileType extends AbstractType
+class AccountType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -33,14 +33,14 @@ class ProfileType extends AbstractType
             ->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'required' => false,
-                'first_options' => ['label' => 'profile.field.new_password'],
-                'second_options' => ['label' => 'profile.field.repeat_password'],
+                'first_options' => ['label' => 'account.field.new_password'],
+                'second_options' => ['label' => 'account.field.repeat_password'],
                 'invalid_message' => 'The password fields must match.',
                 'constraints' => [new Length(min: 8, minMessage: 'Password must be at least {{ limit }} characters.')],
             ])
             ->add('currentPassword', PasswordType::class, [
                 'mapped' => false,
-                'label' => 'profile.field.current_password_confirm',
+                'label' => 'account.field.current_password_confirm',
                 'constraints' => [new NotBlank()],
             ]);
     }

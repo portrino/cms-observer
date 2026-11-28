@@ -15,9 +15,9 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * No #[UniqueEntity] here: ProfileType is a plain unmapped form
+ * No #[UniqueEntity] here: AccountType is a plain unmapped form
  * (data_class: null), so the validator never sees an actual User instance
- * to check uniqueness against. ProfileController checks findOneByEmail()
+ * to check uniqueness against. AccountController checks findOneByEmail()
  * explicitly instead.
  */
 #[ORM\Entity(repositoryClass: UserRepository::class)]

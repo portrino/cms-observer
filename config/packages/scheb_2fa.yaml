@@ -4,7 +4,7 @@ scheb_two_factor:
         - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
         - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
 
-    # optional per user (User::isTotpAuthenticationEnabled()), set up on the profile page
+    # optional per user (User::isTotpAuthenticationEnabled()), set up in the account settings
     totp:
         enabled: true
         issuer: CMS Observer

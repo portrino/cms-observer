@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
- * The language of each request: the one chosen in the user's profile, else the
+ * The language of each request: the one chosen in the user's appearance settings, else the
  * browser's preferred one of the enabled locales. After the firewall (priority 8),
  * which knows the user.
  */

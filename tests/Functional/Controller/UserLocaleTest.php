@@ -30,10 +30,10 @@ class UserLocaleTest extends WebTestCase
         $client = static::createClient([], ['HTTPS' => 'on', 'HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9']);
         $client->loginUser($this->createUser('locale@example.test', 'Locale', 'password'));
 
-        $crawler = $client->request('GET', '/profile');
+        $crawler = $client->request('GET', '/settings/appearance');
         self::assertSelectorExists('html[lang="en"]');
         $client->submit($crawler->filter('#language-form')->form(['language[locale]' => 'de']));
-        self::assertResponseRedirects('/profile');
+        self::assertResponseRedirects('/settings/appearance');
 
         $client->followRedirect();
         self::assertSelectorExists('html[lang="de"]');
@@ -41,7 +41,7 @@ class UserLocaleTest extends WebTestCase
         $user = static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => 'locale@example.test']);
         self::assertSame('de', $user?->getLocale());
 
-        $crawler = $client->request('GET', '/profile');
+        $crawler = $client->request('GET', '/settings/appearance');
         $client->submit($crawler->filter('#language-form')->form(['language[locale]' => '']));
         $client->followRedirect();
         self::assertSelectorExists('html[lang="en"]', 'automatic again: the browser language');

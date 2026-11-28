@@ -229,13 +229,13 @@ class UpgradeCalculationTest extends WebTestCase
 
     public function testRateComesFromTheProjectsLastCalculationElseFromTheSettings(): void
     {
-        $crawler = $this->client->request('GET', '/settings');
+        $crawler = $this->client->request('GET', '/settings/planning');
         self::assertSelectorExists('.sidebar-user a[href="/settings"]', 'in the user menu');
         $this->client->submit($crawler->selectButton('Save')->form([
             'agency_settings[defaultHourlyRate]' => '95',
             'agency_settings[defaultManagementPercent]' => '12',
         ]));
-        self::assertResponseRedirects('/settings');
+        self::assertResponseRedirects('/settings/planning');
 
         $site = $this->typo3Site();
         $this->client->request('GET', '/projects/'.$site->getId().'/calculations/new?target=14');
@@ -250,11 +250,11 @@ class UpgradeCalculationTest extends WebTestCase
 
     public function testTheAgencysOwnPublishedPackagesAreCustomPackages(): void
     {
-        $crawler = $this->client->request('GET', '/settings');
+        $crawler = $this->client->request('GET', '/settings/planning');
         $this->client->submit($crawler->selectButton('Save')->form(['agency_settings[packagistVendors]' => 'not a vendor!']));
         self::assertSelectorTextContains('.invalid-feedback', 'Enter Composer vendor names like "portrino"');
         $crawler = $this->client->submit($crawler->selectButton('Save')->form(['agency_settings[packagistVendors]' => ' Portrino ,acme']));
-        self::assertResponseRedirects('/settings');
+        self::assertResponseRedirects('/settings/planning');
         $this->client->followRedirect();
         self::assertInputValueSame('agency_settings[packagistVendors]', 'portrino, acme');
 
@@ -555,7 +555,7 @@ class UpgradeCalculationTest extends WebTestCase
         $this->createCalculation($site, 'JD');
         $calculation = $this->calculationOf($site) ?? throw new \LogicException('No calculation saved');
 
-        $crawler = $this->client->request('GET', '/profile');
+        $crawler = $this->client->request('GET', '/settings/appearance');
         $this->client->submit($crawler->filter('#language-form')->form(['language[locale]' => 'de']));
         $crawler = $this->client->request('GET', '/calculations/'.$calculation->getId().'/refresh');
 

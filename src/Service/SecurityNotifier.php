@@ -101,7 +101,7 @@ class SecurityNotifier
             }
         }
 
-        // one mail per language, in each recipient's profile language; "automatic" is English,
+        // one mail per language, in each recipient's chosen language; "automatic" is English,
         // as no browser tells the language when mailing
         $recipientsByLocale = [];
         foreach ($this->userRepository->findAll() as $user) {

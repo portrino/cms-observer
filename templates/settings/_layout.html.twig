@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ block('settings_title') }} - {{ 'nav.settings'|trans }} - CMS Observer{% endblock %}
+
+{% block page_title %}{{ 'nav.settings'|trans }}{% endblock %}
+
+{% block body %}
+{% set currentRoute = app.current_route %}
+<div class="container" style="max-width: 800px;">
+    <div class="row g-4">
+        {# phones: pills above the form, wider screens: a column beside it #}
+        <nav class="col-md-4 nav nav-pills flex-md-column align-self-start gap-1" aria-label="{{ 'nav.settings'|trans }}">
+            {% for route, item in {
+                app_settings_account: {icon: 'user-shield', label: 'settings.account'},
+                app_settings_appearance: {icon: 'brush', label: 'settings.appearance'},
+                app_settings_planning: {icon: 'table-2', label: 'settings.planning'},
+            } %}
+                <a class="nav-link d-flex align-items-center gap-2 {{ currentRoute == route ? 'active' }}" href="{{ path(route) }}" {{ currentRoute == route ? 'aria-current="page"' }}>{{ icon(item.icon) }} {{ item.label|trans }}</a>
+            {% endfor %}
+        </nav>
+        <div class="col-md-8">
+            <h2 class="h4 mb-3">{{ block('settings_title') }}</h2>
+            {% block settings_content %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

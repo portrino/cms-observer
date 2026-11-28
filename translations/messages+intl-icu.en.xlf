@@ -26,10 +26,6 @@
         <source>nav.user_menu</source>
         <target>User menu</target>
       </trans-unit>
-      <trans-unit id="nav.profile" resname="nav.profile">
-        <source>nav.profile</source>
-        <target>Profile</target>
-      </trans-unit>
       <trans-unit id="nav.settings" resname="nav.settings">
         <source>nav.settings</source>
         <target>Settings</target>
@@ -1594,6 +1590,18 @@
         <source>calculation.editor.eye</source>
         <target>Preview</target>
       </trans-unit>
+      <trans-unit id="settings.account" resname="settings.account">
+        <source>settings.account</source>
+        <target>Account &amp; Security</target>
+      </trans-unit>
+      <trans-unit id="settings.appearance" resname="settings.appearance">
+        <source>settings.appearance</source>
+        <target>Appearance</target>
+      </trans-unit>
+      <trans-unit id="settings.planning" resname="settings.planning">
+        <source>settings.planning</source>
+        <target>Planning</target>
+      </trans-unit>
       <trans-unit id="settings.intro" resname="settings.intro">
         <source>settings.intro</source>
         <target>A project's first calculation starts with these values; later ones take over those of the project's previous calculation.</target>
@@ -1618,168 +1626,164 @@
         <source>settings.help.vendors</source>
         <target>Composer vendor of the agency's own packages, e.g. "portrino", several separated by commas. Upgrade calculations list such packages as custom packages, even when they are published on Packagist: their upgrade is the agency's work.</target>
       </trans-unit>
-      <trans-unit id="profile.title" resname="profile.title">
-        <source>profile.title</source>
-        <target>My Profile</target>
-      </trans-unit>
-      <trans-unit id="profile.2fa.enabled" resname="profile.2fa.enabled">
-        <source>profile.2fa.enabled</source>
+      <trans-unit id="account.2fa.enabled" resname="account.2fa.enabled">
+        <source>account.2fa.enabled</source>
         <target>Enabled</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.since" resname="profile.2fa.since">
-        <source>profile.2fa.since</source>
+      <trans-unit id="account.2fa.since" resname="account.2fa.since">
+        <source>account.2fa.since</source>
         <target>since {date}</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.codes_left" resname="profile.2fa.codes_left">
-        <source>profile.2fa.codes_left</source>
+      <trans-unit id="account.2fa.codes_left" resname="account.2fa.codes_left">
+        <source>account.2fa.codes_left</source>
         <target>{count, plural, one {# unused backup code left.} other {# unused backup codes left.}}</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.codes_soon" resname="profile.2fa.codes_soon">
-        <source>profile.2fa.codes_soon</source>
+      <trans-unit id="account.2fa.codes_soon" resname="account.2fa.codes_soon">
+        <source>account.2fa.codes_soon</source>
         <target>Generate new ones soon.</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.new_codes" resname="profile.2fa.new_codes">
-        <source>profile.2fa.new_codes</source>
+      <trans-unit id="account.2fa.new_codes" resname="account.2fa.new_codes">
+        <source>account.2fa.new_codes</source>
         <target>New backup codes</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.disable" resname="profile.2fa.disable">
-        <source>profile.2fa.disable</source>
+      <trans-unit id="account.2fa.disable" resname="account.2fa.disable">
+        <source>account.2fa.disable</source>
         <target>Disable</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.unavailable" resname="profile.2fa.unavailable">
-        <source>profile.2fa.unavailable</source>
+      <trans-unit id="account.2fa.unavailable" resname="account.2fa.unavailable">
+        <source>account.2fa.unavailable</source>
         <target>Two-factor authentication isn't available yet: the server has no valid &lt;code&gt;TOTP_ENCRYPTION_KEY&lt;/code&gt; configured. Please contact the administrator.</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.intro" resname="profile.2fa.intro">
-        <source>profile.2fa.intro</source>
+      <trans-unit id="account.2fa.intro" resname="account.2fa.intro">
+        <source>account.2fa.intro</source>
         <target>Protect your account with a code from an authenticator app in addition to your password.</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.setup" resname="profile.2fa.setup">
-        <source>profile.2fa.setup</source>
+      <trans-unit id="account.2fa.setup" resname="account.2fa.setup">
+        <source>account.2fa.setup</source>
         <target>Set up two-factor authentication</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.scan" resname="profile.2fa.scan">
-        <source>profile.2fa.scan</source>
+      <trans-unit id="account.2fa.scan" resname="account.2fa.scan">
+        <source>account.2fa.scan</source>
         <target>Scan the QR code with an authenticator app (e.g. 1Password, Google Authenticator, Authy).</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.enter" resname="profile.2fa.enter">
-        <source>profile.2fa.enter</source>
+      <trans-unit id="account.2fa.enter" resname="account.2fa.enter">
+        <source>account.2fa.enter</source>
         <target>Enter the 6-digit code the app shows to confirm.</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.qr" resname="profile.2fa.qr">
-        <source>profile.2fa.qr</source>
+      <trans-unit id="account.2fa.qr" resname="account.2fa.qr">
+        <source>account.2fa.qr</source>
         <target>QR code for your authenticator app</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.manual" resname="profile.2fa.manual">
-        <source>profile.2fa.manual</source>
+      <trans-unit id="account.2fa.manual" resname="account.2fa.manual">
+        <source>account.2fa.manual</source>
         <target>Can't scan it? Enter this key manually:</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.enable" resname="profile.2fa.enable">
-        <source>profile.2fa.enable</source>
+      <trans-unit id="account.2fa.enable" resname="account.2fa.enable">
+        <source>account.2fa.enable</source>
         <target>Enable two-factor authentication</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.now_enabled" resname="profile.2fa.now_enabled">
-        <source>profile.2fa.now_enabled</source>
+      <trans-unit id="account.2fa.now_enabled" resname="account.2fa.now_enabled">
+        <source>account.2fa.now_enabled</source>
         <target>Two-factor authentication is now enabled.</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.now_disabled" resname="profile.2fa.now_disabled">
-        <source>profile.2fa.now_disabled</source>
+      <trans-unit id="account.2fa.now_disabled" resname="account.2fa.now_disabled">
+        <source>account.2fa.now_disabled</source>
         <target>Two-factor authentication is now disabled.</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.disable_title" resname="profile.2fa.disable_title">
-        <source>profile.2fa.disable_title</source>
+      <trans-unit id="account.2fa.disable_title" resname="account.2fa.disable_title">
+        <source>account.2fa.disable_title</source>
         <target>Disable two-factor authentication</target>
       </trans-unit>
-      <trans-unit id="profile.2fa.disable_intro" resname="profile.2fa.disable_intro">
-        <source>profile.2fa.disable_intro</source>
+      <trans-unit id="account.2fa.disable_intro" resname="account.2fa.disable_intro">
+        <source>account.2fa.disable_intro</source>
         <target>Your account will be protected by your password only.</target>
       </trans-unit>
-      <trans-unit id="profile.language" resname="profile.language">
-        <source>profile.language</source>
+      <trans-unit id="appearance.language" resname="appearance.language">
+        <source>appearance.language</source>
         <target>Language</target>
       </trans-unit>
-      <trans-unit id="profile.language_auto" resname="profile.language_auto">
-        <source>profile.language_auto</source>
+      <trans-unit id="appearance.language_auto" resname="appearance.language_auto">
+        <source>appearance.language_auto</source>
         <target>Automatic (browser language)</target>
       </trans-unit>
-      <trans-unit id="profile.language_saved" resname="profile.language_saved">
-        <source>profile.language_saved</source>
+      <trans-unit id="appearance.language_saved" resname="appearance.language_saved">
+        <source>appearance.language_saved</source>
         <target>Language saved.</target>
       </trans-unit>
-      <trans-unit id="profile.updated" resname="profile.updated">
-        <source>profile.updated</source>
-        <target>Profile updated.</target>
+      <trans-unit id="account.updated" resname="account.updated">
+        <source>account.updated</source>
+        <target>Account updated.</target>
       </trans-unit>
-      <trans-unit id="profile.codes.title" resname="profile.codes.title">
-        <source>profile.codes.title</source>
+      <trans-unit id="account.codes.title" resname="account.codes.title">
+        <source>account.codes.title</source>
         <target>Backup codes</target>
       </trans-unit>
-      <trans-unit id="profile.codes.yours" resname="profile.codes.yours">
-        <source>profile.codes.yours</source>
+      <trans-unit id="account.codes.yours" resname="account.codes.yours">
+        <source>account.codes.yours</source>
         <target>Your backup codes</target>
       </trans-unit>
-      <trans-unit id="profile.codes.warning" resname="profile.codes.warning">
-        <source>profile.codes.warning</source>
+      <trans-unit id="account.codes.warning" resname="account.codes.warning">
+        <source>account.codes.warning</source>
         <target>Store these codes somewhere safe, e.g. in your password manager. &lt;strong&gt;They are shown only once.&lt;/strong&gt; Each code works once, if you can't use your authenticator app.</target>
       </trans-unit>
-      <trans-unit id="profile.codes.saved" resname="profile.codes.saved">
-        <source>profile.codes.saved</source>
+      <trans-unit id="account.codes.saved" resname="account.codes.saved">
+        <source>account.codes.saved</source>
         <target>I have saved my backup codes</target>
       </trans-unit>
-      <trans-unit id="profile.codes.regenerated" resname="profile.codes.regenerated">
-        <source>profile.codes.regenerated</source>
+      <trans-unit id="account.codes.regenerated" resname="account.codes.regenerated">
+        <source>account.codes.regenerated</source>
         <target>New backup codes generated, the old ones no longer work.</target>
       </trans-unit>
-      <trans-unit id="profile.codes.regenerate_intro" resname="profile.codes.regenerate_intro">
-        <source>profile.codes.regenerate_intro</source>
+      <trans-unit id="account.codes.regenerate_intro" resname="account.codes.regenerate_intro">
+        <source>account.codes.regenerate_intro</source>
         <target>All existing backup codes stop working. Confirm with a code from your authenticator app.</target>
       </trans-unit>
-      <trans-unit id="profile.codes.regenerate" resname="profile.codes.regenerate">
-        <source>profile.codes.regenerate</source>
+      <trans-unit id="account.codes.regenerate" resname="account.codes.regenerate">
+        <source>account.codes.regenerate</source>
         <target>Generate new backup codes</target>
       </trans-unit>
-      <trans-unit id="profile.error.password" resname="profile.error.password">
-        <source>profile.error.password</source>
+      <trans-unit id="account.error.password" resname="account.error.password">
+        <source>account.error.password</source>
         <target>Current password is incorrect.</target>
       </trans-unit>
-      <trans-unit id="profile.error.email" resname="profile.error.email">
-        <source>profile.error.email</source>
+      <trans-unit id="account.error.email" resname="account.error.email">
+        <source>account.error.email</source>
         <target>This email is already in use.</target>
       </trans-unit>
-      <trans-unit id="profile.error.code" resname="profile.error.code">
-        <source>profile.error.code</source>
+      <trans-unit id="account.error.code" resname="account.error.code">
+        <source>account.error.code</source>
         <target>The code is not valid.</target>
       </trans-unit>
-      <trans-unit id="profile.error.code_time" resname="profile.error.code_time">
-        <source>profile.error.code_time</source>
+      <trans-unit id="account.error.code_time" resname="account.error.code_time">
+        <source>account.error.code_time</source>
         <target>The code is not valid. Check that the time on your phone is correct.</target>
       </trans-unit>
-      <trans-unit id="profile.error.throttled" resname="profile.error.throttled">
-        <source>profile.error.throttled</source>
+      <trans-unit id="account.error.throttled" resname="account.error.throttled">
+        <source>account.error.throttled</source>
         <target>{minutes, plural, one {Too many failed attempts, please try again in # minute.} other {Too many failed attempts, please try again in # minutes.}}</target>
       </trans-unit>
-      <trans-unit id="profile.field.new_password" resname="profile.field.new_password">
-        <source>profile.field.new_password</source>
+      <trans-unit id="account.field.new_password" resname="account.field.new_password">
+        <source>account.field.new_password</source>
         <target>New password (leave blank to keep current)</target>
       </trans-unit>
-      <trans-unit id="profile.field.repeat_password" resname="profile.field.repeat_password">
-        <source>profile.field.repeat_password</source>
+      <trans-unit id="account.field.repeat_password" resname="account.field.repeat_password">
+        <source>account.field.repeat_password</source>
         <target>Repeat new password</target>
       </trans-unit>
-      <trans-unit id="profile.field.current_password_confirm" resname="profile.field.current_password_confirm">
-        <source>profile.field.current_password_confirm</source>
+      <trans-unit id="account.field.current_password_confirm" resname="account.field.current_password_confirm">
+        <source>account.field.current_password_confirm</source>
         <target>Current password (to confirm changes)</target>
       </trans-unit>
-      <trans-unit id="profile.field.current_password" resname="profile.field.current_password">
-        <source>profile.field.current_password</source>
+      <trans-unit id="account.field.current_password" resname="account.field.current_password">
+        <source>account.field.current_password</source>
         <target>Current password</target>
       </trans-unit>
-      <trans-unit id="profile.field.code" resname="profile.field.code">
-        <source>profile.field.code</source>
+      <trans-unit id="account.field.code" resname="account.field.code">
+        <source>account.field.code</source>
         <target>Code from your authenticator app</target>
       </trans-unit>
-      <trans-unit id="profile.field.code_or_backup" resname="profile.field.code_or_backup">
-        <source>profile.field.code_or_backup</source>
+      <trans-unit id="account.field.code_or_backup" resname="account.field.code_or_backup">
+        <source>account.field.code_or_backup</source>
         <target>Code from your authenticator app or a backup code</target>
       </trans-unit>
       <trans-unit id="mail.kind.insecure" resname="mail.kind.insecure">
@@ -1836,13 +1840,13 @@
 
 If you can read it, the mail setup works.</target>
       </trans-unit>
-      <trans-unit id="profile.language_help" resname="profile.language_help">
-        <source>profile.language_help</source>
+      <trans-unit id="appearance.language_help" resname="appearance.language_help">
+        <source>appearance.language_help</source>
         <target>Mails, e.g. about security findings, are sent in this language; with "Automatic" in English, as the browser language is not known when mailing.</target>
       </trans-unit>
       <trans-unit id="status.recipient_help" resname="status.recipient_help">
         <source>status.recipient_help</source>
-        <target>The test mail is sent in the language of this page. Mails about security findings use the profile language of each recipient; with "Automatic" English.</target>
+        <target>The test mail is sent in the language of this page. Mails about security findings use the language each recipient chose in the settings; with "Automatic" English.</target>
       </trans-unit>
     </body>
   </file>

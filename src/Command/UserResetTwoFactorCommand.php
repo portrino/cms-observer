@@ -53,7 +53,7 @@ class UserResetTwoFactorCommand extends Command
         $user->disableTwoFactor();
         $this->entityManager->flush();
 
-        $io->success(sprintf('Two-factor authentication disabled for "%s". They can set it up again on their profile page.', $email));
+        $io->success(sprintf('Two-factor authentication disabled for "%s". They can set it up again in their account settings.', $email));
 
         return Command::SUCCESS;
     }

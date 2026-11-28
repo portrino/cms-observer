@@ -74,7 +74,6 @@
                         <span class="sidebar-user-name">{{ app.user.name }}</span>
                     </a>
                     <ul class="dropdown-menu">
-                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ path('app_profile') }}">{{ icon('user') }} {{ 'nav.profile'|trans }}</a></li>
                         <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ path('app_settings') }}">{{ icon('settings') }} {{ 'nav.settings'|trans }}</a></li>
                         <li><hr class="dropdown-divider"></li>
                         {# a full page load, so no Turbo fetch or prefetch runs alongside the logout #}

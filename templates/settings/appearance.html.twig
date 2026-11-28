@@ -1,0 +1,14 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{% block settings_title %}{{ 'settings.appearance'|trans }}{% endblock %}
+
+{% block settings_content %}
+<div class="card">
+    <div class="card-body">
+        {{ form_start(languageForm, {attr: {id: 'language-form'}}) }}
+            {{ form_row(languageForm.locale) }}
+            <button type="submit" class="btn btn-tertiary d-inline-flex align-items-center gap-1">{{ icon('save') }} {{ 'common.save'|trans }}</button>
+        {{ form_end(languageForm) }}
+    </div>
+</div>
+{% endblock %}

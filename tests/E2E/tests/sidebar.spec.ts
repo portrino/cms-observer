@@ -20,18 +20,18 @@ test('sidebar collapse survives a page load', async ({ page }) => {
 });
 
 test('the user menu sits at the bottom of the sidebar, also when collapsed', async ({ page }) => {
-    const profile = page.getByRole('link', { name: 'Profile' });
+    const settings = page.getByRole('link', { name: 'Settings', exact: true });
 
     await page.getByRole('button', { name: 'User menu' }).click();
-    await expect(profile).toBeVisible();
+    await expect(settings).toBeVisible();
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Toggle sidebar' }).click();
     await page.getByRole('button', { name: 'User menu' }).click();
     // opens beyond the narrow sidebar instead of being cut off by it
-    await expect(profile).toBeInViewport({ ratio: 1 });
-    await profile.click();
-    await page.waitForURL('/profile');
+    await expect(settings).toBeInViewport({ ratio: 1 });
+    await settings.click();
+    await page.waitForURL('/settings/account');
 
     await page.getByRole('button', { name: 'Toggle sidebar' }).click();
 });

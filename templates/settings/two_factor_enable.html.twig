@@ -1,12 +1,12 @@
 {% extends 'base.html.twig' %}
 {% import 'dashboard/_macros.html.twig' as m %}
 
-{% block title %}{{ 'profile.2fa.setup'|trans }} - CMS Observer{% endblock %}
+{% block title %}{{ 'account.2fa.setup'|trans }} - CMS Observer{% endblock %}
 
-{% block page_title %}{{ 'profile.2fa.setup'|trans }}{% endblock %}
+{% block page_title %}{{ 'account.2fa.setup'|trans }}{% endblock %}
 
 {% block page_actions %}
-    {{ m.topbar_link(path('app_profile'), 'arrow-left', 'profile.title'|trans) }}
+    {{ m.topbar_link(path('app_settings_account'), 'arrow-left', 'settings.account'|trans) }}
 {% endblock %}
 
 {% block body %}
@@ -14,19 +14,19 @@
     <div class="card">
         <div class="card-body">
             <ol class="ps-3">
-                <li class="mb-2">{{ 'profile.2fa.scan'|trans }}</li>
-                <li class="mb-2">{{ 'profile.2fa.enter'|trans }}</li>
+                <li class="mb-2">{{ 'account.2fa.scan'|trans }}</li>
+                <li class="mb-2">{{ 'account.2fa.enter'|trans }}</li>
             </ol>
             <div class="text-center my-3">
-                <img src="{{ qrCode }}" alt="{{ 'profile.2fa.qr'|trans }}" width="200" height="200">
+                <img src="{{ qrCode }}" alt="{{ 'account.2fa.qr'|trans }}" width="200" height="200">
             </div>
             <p class="small text-muted text-center">
-                {{ 'profile.2fa.manual'|trans }}<br>
+                {{ 'account.2fa.manual'|trans }}<br>
                 <code class="user-select-all">{{ secret|split('', 4)|join(' ') }}</code>
             </p>
             {{ form_start(form) }}
                 {{ form_row(form.code, {attr: {inputmode: 'numeric', autofocus: true}}) }}
-                <button type="submit" class="btn btn-tertiary d-inline-flex align-items-center gap-1">{{ icon('shield-check') }} {{ 'profile.2fa.enable'|trans }}</button>
+                <button type="submit" class="btn btn-tertiary d-inline-flex align-items-center gap-1">{{ icon('shield-check') }} {{ 'account.2fa.enable'|trans }}</button>
             {{ form_end(form) }}
         </div>
     </div>

@@ -28,13 +28,13 @@ test('set up two-factor authentication and log in with a code', async ({ page })
     await logIn(page);
     await expect(page).toHaveURL('/');
 
-    await page.goto('/profile/2fa/enable');
+    await page.goto('/settings/account/2fa/enable');
     const secret = (await page.locator('code.user-select-all').textContent())!.replace(/\s/g, '');
     await expect(page.getByAltText('QR code for your authenticator app')).toBeVisible();
 
     await page.getByLabel('Code from your authenticator app').fill(totp(secret));
     await page.getByRole('button', { name: 'Enable two-factor authentication' }).click();
-    await expect(page).toHaveURL('/profile/2fa/backup-codes');
+    await expect(page).toHaveURL('/settings/account/2fa/backup-codes');
     const backupCodes = (await page.locator('#backup-codes li').allTextContents()).map(code => code.trim());
 
     try {
@@ -51,10 +51,10 @@ test('set up two-factor authentication and log in with a code', async ({ page })
         await logIn(page);
         await submitCode(page, backupCodes[0]);
         await expect(page).toHaveURL('/'); // let the code submit finish before navigating away
-        await page.goto('/profile/2fa/disable');
+        await page.goto('/settings/account/2fa/disable');
         await page.getByLabel('Current password').fill(user.password);
         await page.getByLabel('Code from your authenticator app or a backup code').fill(backupCodes[1]);
         await page.getByRole('button', { name: 'Disable two-factor authentication' }).click();
-        await expect(page).toHaveURL('/profile');
+        await expect(page).toHaveURL('/settings/account');
     }
 });

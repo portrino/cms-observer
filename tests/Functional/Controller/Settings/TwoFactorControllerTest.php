@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Functional\Controller;
+namespace App\Tests\Functional\Controller\Settings;
 
 use App\Entity\User;
 use App\Security\TotpSecretEncryptor;
@@ -11,7 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-class TwoFactorProfileTest extends WebTestCase
+class TwoFactorControllerTest extends WebTestCase
 {
     use CreatesTwoFactorUserTrait;
 
@@ -20,7 +20,7 @@ class TwoFactorProfileTest extends WebTestCase
         $client = $this->createProfileClient();
         $client->loginUser($this->createUser('setup-2fa@example.test', 'Setup', 'password'));
 
-        $crawler = $client->request('GET', '/profile/2fa/enable');
+        $crawler = $client->request('GET', '/settings/account/2fa/enable');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('img[src^="data:image/svg+xml"]');
         $secret = str_replace(' ', '', $crawler->filter('code.user-select-all')->text());
@@ -30,13 +30,13 @@ class TwoFactorProfileTest extends WebTestCase
 
         // the secret survives the failed attempt, so the scanned app keeps working
         $client->submitForm('Enable two-factor authentication', ['two_factor_confirmation[code]' => self::currentTotpCode($secret)]);
-        self::assertResponseRedirects('/profile/2fa/backup-codes');
+        self::assertResponseRedirects('/settings/account/2fa/backup-codes');
 
         $crawler = $client->followRedirect();
         self::assertCount(10, $crawler->filter('#backup-codes li'));
 
-        $client->request('GET', '/profile/2fa/backup-codes');
-        self::assertResponseRedirects('/profile');
+        $client->request('GET', '/settings/account/2fa/backup-codes');
+        self::assertResponseRedirects('/settings/account');
 
         $user = $this->reloadUser('setup-2fa@example.test');
         self::assertTrue($user->isTotpAuthenticationEnabled());
@@ -51,14 +51,14 @@ class TwoFactorProfileTest extends WebTestCase
         static::getContainer()->set(TotpSecretEncryptor::class, new TotpSecretEncryptor(''));
         $client->loginUser($this->createUser('no-key-2fa@example.test', 'No Key', 'password'));
 
-        $client->request('GET', '/profile');
+        $client->request('GET', '/settings/account');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('code:contains("TOTP_ENCRYPTION_KEY")');
-        self::assertSelectorNotExists('a[href="/profile/2fa/enable"]');
+        self::assertSelectorNotExists('a[href="/settings/account/2fa/enable"]');
 
         // instead of a 500 once the first code is entered
-        $client->request('GET', '/profile/2fa/enable');
-        self::assertResponseRedirects('/profile');
+        $client->request('GET', '/settings/account/2fa/enable');
+        self::assertResponseRedirects('/settings/account');
     }
 
     public function testRegeneratingBackupCodesInvalidatesTheOldOnes(): void
@@ -67,9 +67,9 @@ class TwoFactorProfileTest extends WebTestCase
         $secret = $this->createTwoFactorUser('regen-2fa@example.test');
         $client->loginUser($this->reloadUser('regen-2fa@example.test'));
 
-        $client->request('GET', '/profile/2fa/backup-codes/regenerate');
+        $client->request('GET', '/settings/account/2fa/backup-codes/regenerate');
         $client->submitForm('Generate new backup codes', ['two_factor_confirmation[code]' => self::currentTotpCode($secret)]);
-        self::assertResponseRedirects('/profile/2fa/backup-codes');
+        self::assertResponseRedirects('/settings/account/2fa/backup-codes');
 
         $newCode = $client->followRedirect()->filter('#backup-codes li')->first()->text();
         $user = $this->reloadUser('regen-2fa@example.test');
@@ -83,7 +83,7 @@ class TwoFactorProfileTest extends WebTestCase
         $secret = $this->createTwoFactorUser('throttled-profile@example.test');
         $client->loginUser($this->reloadUser('throttled-profile@example.test'));
 
-        $client->request('GET', '/profile/2fa/backup-codes/regenerate');
+        $client->request('GET', '/settings/account/2fa/backup-codes/regenerate');
         for ($i = 0; $i < 5; ++$i) {
             $client->submitForm('Generate new backup codes', ['two_factor_confirmation[code]' => '000000']);
         }
@@ -101,7 +101,7 @@ class TwoFactorProfileTest extends WebTestCase
         $this->createTwoFactorUser('disable-2fa@example.test');
         $client->loginUser($this->reloadUser('disable-2fa@example.test'));
 
-        $client->request('GET', '/profile/2fa/disable');
+        $client->request('GET', '/settings/account/2fa/disable');
         $client->submitForm('Disable two-factor authentication', [
             'two_factor_confirmation[currentPassword]' => 'wrong-password',
             'two_factor_confirmation[code]' => 'abcde-fghjk',
@@ -113,7 +113,7 @@ class TwoFactorProfileTest extends WebTestCase
             'two_factor_confirmation[currentPassword]' => 'password',
             'two_factor_confirmation[code]' => 'abcde-fghjk', // a backup code works too, e.g. with the phone lost
         ]);
-        self::assertResponseRedirects('/profile');
+        self::assertResponseRedirects('/settings/account');
         self::assertFalse($this->reloadUser('disable-2fa@example.test')->isTotpAuthenticationEnabled());
     }
 

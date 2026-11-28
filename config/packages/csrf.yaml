@@ -20,7 +20,7 @@ when@test:
         # tests is the standard Symfony approach rather than faking the JS
         # side.
         #
-        # Only form.csrf_protection (the Form component, e.g. the profile
+        # Only form.csrf_protection (the Form component, e.g. the account
         # edit form) - not the top-level csrf_protection.enabled, which
         # would also remove the csrf_token() Twig function/token manager
         # entirely and break every template that calls it unconditionally

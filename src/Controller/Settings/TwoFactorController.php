@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Controller;
+namespace App\Controller\Settings;
 
 use App\Entity\User;
 use App\Form\TwoFactorConfirmationType;
@@ -26,10 +26,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Optional TOTP 2FA on the profile page: set up, show fresh backup codes
+ * Optional TOTP 2FA on the account settings page: set up, show fresh backup codes
  * once, regenerate them, disable. The login side is the scheb/2fa bundle.
  */
-#[Route('/profile/2fa')]
+#[Route('/settings/account/2fa')]
 class TwoFactorController extends AbstractController
 {
     // the secret during setup stays server-side until the first code confirms it
@@ -41,7 +41,7 @@ class TwoFactorController extends AbstractController
         private readonly TotpSecretEncryptor $encryptor,
         private readonly BackupCodeGenerator $backupCodeGenerator,
         private readonly EntityManagerInterface $entityManager,
-        #[Target('two_factor_profile')]
+        #[Target('two_factor_account')]
         private readonly RateLimiterFactoryInterface $codeCheckLimiter,
         private readonly TranslatorInterface $translator,
     ) {
@@ -52,11 +52,11 @@ class TwoFactorController extends AbstractController
     {
         $user = $this->getAppUser();
         if ($user->isTotpAuthenticationEnabled()) {
-            return $this->redirectToRoute('app_profile');
+            return $this->redirectToRoute('app_settings_account');
         }
-        // the profile page explains it, see twoFactorAvailable there
+        // the account settings page explains it, see twoFactorAvailable there
         if (!$this->encryptor->isConfigured()) {
-            return $this->redirectToRoute('app_profile');
+            return $this->redirectToRoute('app_settings_account');
         }
 
         $session = $request->getSession();
@@ -80,14 +80,14 @@ class TwoFactorController extends AbstractController
 
                 $session->remove(self::SETUP_SECRET);
 
-                return $this->showNewBackupCodes($request, $backupCodes, 'profile.2fa.now_enabled');
+                return $this->showNewBackupCodes($request, $backupCodes, 'account.2fa.now_enabled');
             }
 
             $limiter->consume();
-            $form->get('code')->addError(new FormError($this->translator->trans('profile.error.code_time')));
+            $form->get('code')->addError(new FormError($this->translator->trans('account.error.code_time')));
         }
 
-        return $this->render('profile/two_factor_enable.html.twig', [
+        return $this->render('settings/two_factor_enable.html.twig', [
             'form' => $form,
             'secret' => $secret,
             'qrCode' => new Builder(writer: new SvgWriter(), data: $this->totpAuthenticator->getQRContent($pending), size: 200, margin: 0)->build()->getDataUri(),
@@ -100,10 +100,10 @@ class TwoFactorController extends AbstractController
         // shown exactly once, right after they were generated
         $backupCodes = $request->getSession()->remove(self::NEW_BACKUP_CODES);
         if (!is_array($backupCodes)) {
-            return $this->redirectToRoute('app_profile');
+            return $this->redirectToRoute('app_settings_account');
         }
 
-        return $this->render('profile/two_factor_backup_codes.html.twig', ['backupCodes' => $backupCodes]);
+        return $this->render('settings/two_factor_backup_codes.html.twig', ['backupCodes' => $backupCodes]);
     }
 
     #[Route('/backup-codes/regenerate', name: 'app_2fa_regenerate_backup_codes')]
@@ -111,7 +111,7 @@ class TwoFactorController extends AbstractController
     {
         $user = $this->getEnabledUser();
         if (null === $user) {
-            return $this->redirectToRoute('app_profile');
+            return $this->redirectToRoute('app_settings_account');
         }
 
         $form = $this->createForm(TwoFactorConfirmationType::class);
@@ -125,18 +125,18 @@ class TwoFactorController extends AbstractController
                 $user->replaceBackupCodes($backupCodes);
                 $this->entityManager->flush();
 
-                return $this->showNewBackupCodes($request, $backupCodes, 'profile.codes.regenerated');
+                return $this->showNewBackupCodes($request, $backupCodes, 'account.codes.regenerated');
             }
 
             $limiter->consume();
-            $form->get('code')->addError(new FormError($this->translator->trans('profile.error.code')));
+            $form->get('code')->addError(new FormError($this->translator->trans('account.error.code')));
         }
 
-        return $this->render('profile/two_factor_confirm.html.twig', [
+        return $this->render('settings/two_factor_confirm.html.twig', [
             'form' => $form,
-            'title' => 'profile.2fa.new_codes',
-            'intro' => 'profile.codes.regenerate_intro',
-            'submitLabel' => 'profile.codes.regenerate',
+            'title' => 'account.2fa.new_codes',
+            'intro' => 'account.codes.regenerate_intro',
+            'submitLabel' => 'account.codes.regenerate',
         ]);
     }
 
@@ -145,13 +145,13 @@ class TwoFactorController extends AbstractController
     {
         $user = $this->getEnabledUser();
         if (null === $user) {
-            return $this->redirectToRoute('app_profile');
+            return $this->redirectToRoute('app_settings_account');
         }
 
         // a hijacked session alone must not be able to switch 2FA off
         $form = $this->createForm(TwoFactorConfirmationType::class, null, [
             'require_password' => true,
-            'code_label' => 'profile.field.code_or_backup',
+            'code_label' => 'account.field.code_or_backup',
         ]);
         $form->handleRequest($request);
 
@@ -160,25 +160,25 @@ class TwoFactorController extends AbstractController
             $code = $this->code($form);
             if (!$passwordHasher->isPasswordValid($user, (string) $form->get('currentPassword')->getData())) {
                 $limiter->consume();
-                $form->get('currentPassword')->addError(new FormError($this->translator->trans('profile.error.password')));
+                $form->get('currentPassword')->addError(new FormError($this->translator->trans('account.error.password')));
             } elseif (!$this->totpAuthenticator->checkCode($user, $code) && !$user->isBackupCode($code)) {
                 $limiter->consume();
-                $form->get('code')->addError(new FormError($this->translator->trans('profile.error.code')));
+                $form->get('code')->addError(new FormError($this->translator->trans('account.error.code')));
             } else {
                 $limiter->reset();
                 $user->disableTwoFactor();
                 $this->entityManager->flush();
-                $this->addFlash('success', 'profile.2fa.now_disabled');
+                $this->addFlash('success', 'account.2fa.now_disabled');
 
-                return $this->redirectToRoute('app_profile');
+                return $this->redirectToRoute('app_settings_account');
             }
         }
 
-        return $this->render('profile/two_factor_confirm.html.twig', [
+        return $this->render('settings/two_factor_confirm.html.twig', [
             'form' => $form,
-            'title' => 'profile.2fa.disable_title',
-            'intro' => 'profile.2fa.disable_intro',
-            'submitLabel' => 'profile.2fa.disable_title',
+            'title' => 'account.2fa.disable_title',
+            'intro' => 'account.2fa.disable_intro',
+            'submitLabel' => 'account.2fa.disable_title',
         ]);
     }
 
@@ -200,7 +200,7 @@ class TwoFactorController extends AbstractController
             return true;
         }
 
-        $form->get('code')->addError(new FormError($this->translator->trans('profile.error.throttled', [
+        $form->get('code')->addError(new FormError($this->translator->trans('account.error.throttled', [
             'minutes' => max(1, (int) ceil(($limit->getRetryAfter()->getTimestamp() - time()) / 60)),
         ])));
 

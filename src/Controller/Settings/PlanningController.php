@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Controller;
+namespace App\Controller\Settings;
 
 use App\Form\AgencySettingsType;
 use App\Repository\AgencySettingsRepository;
@@ -13,11 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Settings of the agency, as opposed to the personal profile.
+ * The planning settings of the agency: defaults of the upgrade calculations.
  */
-class SettingsController extends AbstractController
+class PlanningController extends AbstractController
 {
-    #[Route('/settings', name: 'app_settings')]
+    #[Route('/settings/planning', name: 'app_settings_planning')]
     public function edit(Request $request, AgencySettingsRepository $repository, EntityManagerInterface $entityManager): Response
     {
         $settings = $repository->get();
@@ -39,9 +39,9 @@ class SettingsController extends AbstractController
             $entityManager->flush();
             $this->addFlash('success', 'settings.saved');
 
-            return $this->redirectToRoute('app_settings');
+            return $this->redirectToRoute('app_settings_planning');
         }
 
-        return $this->render('settings/edit.html.twig', ['form' => $form]);
+        return $this->render('settings/planning.html.twig', ['form' => $form]);
     }
 }
