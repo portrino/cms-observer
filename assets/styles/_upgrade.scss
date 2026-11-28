@@ -63,7 +63,7 @@
         max-width: 16rem;
         text-align: left;
         border: var(--bs-border-width) solid var(--bs-border-color);
-        background-color: $white;
+        background-color: var(--app-surface-bg);
     }
 
     .upgrade-note-text {
@@ -116,6 +116,32 @@
     .upgrade-notes {
         min-width: 12rem;
         white-space: normal;
+    }
+}
+
+// EasyMDE brings its own white colors, these follow the color mode
+.EasyMDEContainer {
+    .CodeMirror,
+    .editor-toolbar,
+    .editor-preview,
+    .editor-preview-side {
+        color: var(--bs-body-color);
+        background-color: var(--app-surface-bg);
+        border-color: var(--bs-border-color);
+    }
+
+    .CodeMirror-cursor {
+        border-color: var(--bs-body-color);
+    }
+
+    .editor-toolbar button {
+        color: inherit;
+
+        &:hover,
+        &.active {
+            background-color: var(--bs-tertiary-bg);
+            border-color: var(--bs-border-color);
+        }
     }
 }
 

@@ -28,7 +28,7 @@ class AccountControllerTest extends WebTestCase
         self::assertSelectorNotExists('.sidebar-user a[href="/profile"]', 'the user menu only links the settings');
 
         $client->clickLink('Appearance');
-        self::assertSelectorExists('#language-form');
+        self::assertSelectorExists('#appearance-form');
         self::assertSelectorTextContains('nav[aria-label="Settings"] a.active', 'Appearance');
     }
 

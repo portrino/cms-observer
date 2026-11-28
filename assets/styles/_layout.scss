@@ -5,8 +5,8 @@
     position: sticky;
     top: 0;
     height: $topbar-height;
-    background-color: $white;
-    border-bottom: 1px solid $border-color;
+    background-color: var(--app-surface-bg);
+    border-bottom: 1px solid var(--bs-border-color);
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -76,7 +76,7 @@
         right: -100vmax;
         bottom: 0;
         left: -100vmax;
-        border-bottom: 1px solid $border-color;
+        border-bottom: 1px solid var(--bs-border-color);
         opacity: 0;
         animation: page-filters-stuck linear both;
         animation-timeline: scroll(root);

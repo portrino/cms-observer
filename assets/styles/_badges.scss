@@ -23,7 +23,7 @@
 }
 
 // Pastel badges and status icons, same tint/shade/border Bootstrap uses for
-// its *-subtle colors (also covers the custom tertiary/neutral slots). Status
+// its *-subtle colors, in both color modes (also covers the custom tertiary/neutral slots). Status
 // icons keep the saturated color for the glyph itself, so warnings still pop.
 // .badge-solid keeps Bootstrap's saturated badge, for the strongest signal: a
 // concrete vulnerability (advisory/CVE) rather than a status.
@@ -39,6 +39,20 @@
         color: if($color == "warning", shade-color($value, 60%), $value) !important;
         background-color: tint-color($value, 80%) !important;
         border: 1px solid tint-color($value, 60%);
+    }
+
+    @include color-mode(dark) {
+        .badge.text-bg-#{$color}:not(.badge-solid) {
+            color: tint-color($value, 40%) !important;
+            background-color: shade-color($value, 80%) !important;
+            border-color: shade-color($value, 40%);
+        }
+
+        .status-icon.text-bg-#{$color} {
+            color: if($color == "warning", tint-color($value, 40%), $value) !important;
+            background-color: shade-color($value, 80%) !important;
+            border-color: shade-color($value, 40%);
+        }
     }
 }
 

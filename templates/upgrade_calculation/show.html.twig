@@ -52,7 +52,7 @@
 
             {% if supportPhases is not empty %}
                 <div class="card mb-3" id="upgradeTimeline">
-                    <div class="card-header bg-white"><h2 class="h6 mb-0">{{ 'calculation.timeline'|trans }}</h2></div>
+                    <div class="card-header"><h2 class="h6 mb-0">{{ 'calculation.timeline'|trans }}</h2></div>
                     <div class="card-body">
                         {% if supportPhases is not empty %}
                             {{ u.support_text(site.type.label, supportPhases, calculation.fromMajor) }}
@@ -69,7 +69,7 @@
                     {# positions are the Excel template's summary: with the package sections as their sums, and prices #}
                     {% set summary = section.value == 'positions' %}
                     <div class="card mb-3">
-                        <div class="card-header bg-white"><h2 class="h6 mb-0">{{ section|trans }}</h2></div>
+                        <div class="card-header"><h2 class="h6 mb-0">{{ section|trans }}</h2></div>
                         <div class="card-body p-0 table-responsive">
                             <table class="table table-sm mb-0 upgrade-table" id="upgrade-{{ section.value }}">
                                 <thead>
@@ -129,13 +129,13 @@
                         </tbody>
                     </table>
                 </div>
-                {% if version.remarks %}<div class="card-footer bg-white text-muted upgrade-markdown">{{ version.remarks|markdown_to_html }}</div>{% endif %}
+                {% if version.remarks %}<div class="card-footer text-muted upgrade-markdown">{{ version.remarks|markdown_to_html }}</div>{% endif %}
             </div>
         </div>
 
         <div class="col-lg-3 no-print">
             <div class="card">
-                <div class="card-header bg-white"><h2 class="h6 mb-0">{{ 'calculation.versions'|trans }}</h2></div>
+                <div class="card-header"><h2 class="h6 mb-0">{{ 'calculation.versions'|trans }}</h2></div>
                 <ul class="list-group list-group-flush" id="upgradeVersions">
                     {% for other in calculation.versions %}
                         <a href="{{ path('upgrade_calculation_show', {id: calculation.id, version: other.id}) }}" class="list-group-item list-group-item-action {{ other == version ? 'active' }}">
@@ -149,7 +149,7 @@
                     {% endfor %}
                 </ul>
                 {% if version != calculation.versions|last %}
-                    <div class="card-footer bg-white">
+                    <div class="card-footer">
                         <a href="{{ path('upgrade_calculation_compare', {id: calculation.id, to: version.id}) }}" class="d-inline-flex align-items-center gap-1">{{ icon('history') }} {{ 'calculation.compare_previous'|trans }}</a>
                     </div>
                 {% endif %}

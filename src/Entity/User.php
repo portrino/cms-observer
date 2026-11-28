@@ -55,6 +55,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[ORM\Column(length: 5, nullable: true)]
     private ?string $locale = null;
 
+    #[ORM\Column(length: 10, enumType: Theme::class, options: ['default' => 'system'])]
+    private Theme $theme = Theme::System;
+
     public function __construct(
         #[ORM\Column(length: 180, unique: true)]
         private string $email,
@@ -86,6 +89,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public function setLocale(?string $locale): void
     {
         $this->locale = $locale;
+    }
+
+    public function getTheme(): Theme
+    {
+        return $this->theme;
+    }
+
+    public function setTheme(Theme $theme): void
+    {
+        $this->theme = $theme;
     }
 
     public function getName(): string

@@ -52,22 +52,32 @@ $theme-colors: map-merge($theme-colors, (
 
 $body-bg: $gray-200;
 
+// dark mode: Bootstrap lightens $primary by 40% for links and the like, our navy stays too
+// dark for that on a dark page
+$primary-text-emphasis-dark: tint-color($primary, 85%);
+$link-color-dark: $primary-text-emphasis-dark;
+
 // $card-bg/$accordion-bg/$table-bg/$input-bg/$dropdown-bg all default to
 // var(--bs-body-bg) in Bootstrap 5.3 (for dark-mode theming) - without this
 // they'd inherit the gray page background above and become visually
 // indistinguishable from it, or (for tables nested inside a card) from the
 // card itself.
-$card-bg: $white;
-$accordion-bg: $white;
-$table-bg: $white;
-$input-bg: $white;
-$dropdown-bg: $white;
+// They are var(--app-surface-bg) instead of $white, so the dark mode can change it,
+// see _color-modes.scss. Card headers and footers get it, too, instead of a gray tint.
+$surface-bg: $white;
+$surface-bg-dark: mix($gray-800, $gray-900, 50%);
+$card-bg: var(--app-surface-bg);
+$card-cap-bg: var(--app-surface-bg);
+$accordion-bg: var(--app-surface-bg);
+$table-bg: var(--app-surface-bg);
+$input-bg: var(--app-surface-bg);
+$dropdown-bg: var(--app-surface-bg);
 
 // $form-select-bg/$form-check-input-bg/$input-focus-bg are each defined as
 // "$input-bg !default" *inside* _variables.scss itself, further down the
 // same file - that resolves against $input-bg's original (body-bg) value
 // during that one import, before the override above ever runs, so they
 // don't inherit it and need setting explicitly too.
-$form-select-bg: $white;
-$form-check-input-bg: $white;
-$input-focus-bg: $white;
+$form-select-bg: var(--app-surface-bg);
+$form-check-input-bg: var(--app-surface-bg);
+$input-focus-bg: var(--app-surface-bg);

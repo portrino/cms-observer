@@ -32,7 +32,7 @@ class UserLocaleTest extends WebTestCase
 
         $crawler = $client->request('GET', '/settings/appearance');
         self::assertSelectorExists('html[lang="en"]');
-        $client->submit($crawler->filter('#language-form')->form(['language[locale]' => 'de']));
+        $client->submit($crawler->filter('#appearance-form')->form(['appearance[locale]' => 'de']));
         self::assertResponseRedirects('/settings/appearance');
 
         $client->followRedirect();
@@ -42,7 +42,7 @@ class UserLocaleTest extends WebTestCase
         self::assertSame('de', $user?->getLocale());
 
         $crawler = $client->request('GET', '/settings/appearance');
-        $client->submit($crawler->filter('#language-form')->form(['language[locale]' => '']));
+        $client->submit($crawler->filter('#appearance-form')->form(['appearance[locale]' => '']));
         $client->followRedirect();
         self::assertSelectorExists('html[lang="en"]', 'automatic again: the browser language');
     }

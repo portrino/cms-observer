@@ -5,10 +5,21 @@
 {% block settings_content %}
 <div class="card">
     <div class="card-body">
-        {{ form_start(languageForm, {attr: {id: 'language-form'}}) }}
-            {{ form_row(languageForm.locale) }}
+        {{ form_start(form, {attr: {id: 'appearance-form'}}) }}
+            {# a button group with icons instead of plain radios #}
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6">{{ form.theme.vars.label|trans }}</legend>
+                <div class="btn-group d-flex" role="group">
+                    {% for choice in form.theme %}
+                        <input type="radio" class="btn-check" name="{{ choice.vars.full_name }}" id="{{ choice.vars.id }}" value="{{ choice.vars.value }}" {{ choice.vars.checked ? 'checked' }} autocomplete="off">
+                        <label class="btn btn-outline-neutral d-inline-flex align-items-center justify-content-center gap-1" for="{{ choice.vars.id }}">{{ icon({system: 'monitor', light: 'sun', dark: 'moon'}[choice.vars.value]) }} {{ choice.vars.label|trans }}</label>
+                        {% do choice.setRendered %}
+                    {% endfor %}
+                </div>
+            </fieldset>
+            {{ form_row(form.locale) }}
             <button type="submit" class="btn btn-tertiary d-inline-flex align-items-center gap-1">{{ icon('save') }} {{ 'common.save'|trans }}</button>
-        {{ form_end(languageForm) }}
+        {{ form_end(form) }}
     </div>
 </div>
 {% endblock %}

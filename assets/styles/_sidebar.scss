@@ -143,11 +143,11 @@
 
 // The toggle in the topbar shows what a click does: open a closed sidebar, close an open one
 .sidebar-toggle {
-    color: $body-color;
+    color: var(--bs-body-color);
 
     &:hover {
-        color: $body-color;
-        background-color: $gray-100;
+        color: var(--bs-body-color);
+        background-color: var(--bs-tertiary-bg);
     }
 
     .sidebar-icon-close {

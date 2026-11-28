@@ -556,7 +556,7 @@ class UpgradeCalculationTest extends WebTestCase
         $calculation = $this->calculationOf($site) ?? throw new \LogicException('No calculation saved');
 
         $crawler = $this->client->request('GET', '/settings/appearance');
-        $this->client->submit($crawler->filter('#language-form')->form(['language[locale]' => 'de']));
+        $this->client->submit($crawler->filter('#appearance-form')->form(['appearance[locale]' => 'de']));
         $crawler = $this->client->request('GET', '/calculations/'.$calculation->getId().'/refresh');
 
         self::assertSelectorExists('html[lang="de"]');

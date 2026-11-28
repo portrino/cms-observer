@@ -64,7 +64,7 @@
             {% set collection = form[section] %}
             {% set package = section in ['packages', 'own-packages'] %}
             <div class="card mb-3" data-controller="form-collection" data-form-collection-index-value="{{ collection|length > 0 ? max(collection|keys) + 1 : 0 }}">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <h2 class="h6 mb-0">{{ collection.vars.label|trans }}</h2>
                     <button type="button" class="btn btn-sm btn-outline-neutral d-inline-flex align-items-center gap-1" data-action="form-collection#add">{{ icon('plus') }} {{ 'calculation.add_row'|trans }}</button>
                 </div>

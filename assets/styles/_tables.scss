@@ -24,7 +24,7 @@
 
 // The latest secure version is also slightly highlighted, like in the TER.
 .row-latest {
-    --bs-table-bg: #{$gray-100};
+    --bs-table-bg: var(--bs-tertiary-bg);
 }
 
 // A version that needs a newer core: shown for planning the upgrade, but not installable yet,
@@ -62,4 +62,20 @@
     display: inline-block;
     min-width: 4.5em;
     font-variant-numeric: tabular-nums;
+}
+
+// Bootstrap's table variants (e.g. the note levels and update-first targets of a calculation)
+// are fixed light colors, also in its dark mode: the subtle colors of the theme there
+@include color-mode(dark) {
+    @each $color in success, info, warning, danger {
+        .table-#{$color} {
+            --bs-table-color: var(--bs-#{$color}-text-emphasis);
+            --bs-table-bg: var(--bs-#{$color}-bg-subtle);
+            --bs-table-border-color: var(--bs-#{$color}-border-subtle);
+            --bs-table-striped-bg: var(--bs-#{$color}-bg-subtle);
+            --bs-table-hover-bg: var(--bs-#{$color}-bg-subtle);
+            --bs-table-hover-color: var(--bs-#{$color}-text-emphasis);
+            --bs-table-active-bg: var(--bs-#{$color}-bg-subtle);
+        }
+    }
 }

@@ -20,7 +20,27 @@
         {% endif %}
     </head>
     {% set loggedIn = is_granted('ROLE_USER') %}
-    <body {% if loggedIn %}data-controller="sidebar"{% endif %}>
+    {% set theme = loggedIn ? app.user.theme.value : 'system' %}
+    {# on the body, not <html>: Turbo swaps the body with its attributes, so a saved theme applies right away #}
+    <body data-bs-theme="{{ theme == 'dark' ? 'dark' : 'light' }}" {% if theme == 'system' %}data-theme-system{% endif %} {% if loggedIn %}data-controller="sidebar"{% endif %}>
+        {# inline and first, so a dark system theme doesn't flash light; Turbo runs it again on every visit #}
+        <script>
+            (() => {
+                const dark = matchMedia('(prefers-color-scheme: dark)');
+                const apply = () => {
+                    const body = document.body;
+                    if ('themeSystem' in body.dataset) body.dataset.bsTheme = dark.matches ? 'dark' : 'light';
+                };
+                apply();
+                if (window.themeListening) return;
+                window.themeListening = true;
+                dark.addEventListener('change', apply);
+                // paper stays light: print in the light theme, then back to the chosen one
+                let shown;
+                addEventListener('beforeprint', () => { shown = document.body.dataset.bsTheme; document.body.dataset.bsTheme = 'light'; });
+                addEventListener('afterprint', () => { document.body.dataset.bsTheme = shown; });
+            })();
+        </script>
         {% if loggedIn %}
             {% set currentRoute = app.request.attributes.get('_route') %}
             <aside class="sidebar">

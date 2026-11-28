@@ -56,13 +56,13 @@
     {% else %}
         {% if comparison.totals is not empty %}
             <div class="card mb-3" id="compareTotals">
-                <div class="card-header bg-white"><h2 class="h6 mb-0">{{ 'calculation.totals'|trans }}</h2></div>
+                <div class="card-header"><h2 class="h6 mb-0">{{ 'calculation.totals'|trans }}</h2></div>
                 <div class="card-body">{{ _self.field_changes(comparison.totals) }}</div>
             </div>
         {% endif %}
         {% if comparison.settings is not empty %}
             <div class="card mb-3" id="compareSettings">
-                <div class="card-header bg-white"><h2 class="h6 mb-0">{{ 'calculation.pricing_notes'|trans }}</h2></div>
+                <div class="card-header"><h2 class="h6 mb-0">{{ 'calculation.pricing_notes'|trans }}</h2></div>
                 <div class="card-body">{{ _self.field_changes(comparison.settings) }}</div>
             </div>
         {% endif %}
@@ -70,7 +70,7 @@
             {% set rows = comparison.sections[section.value] %}
             {% if rows.added is not empty or rows.removed is not empty or rows.changed is not empty %}
                 <div class="card mb-3" id="compare-{{ section.value }}">
-                    <div class="card-header bg-white"><h2 class="h6 mb-0">{{ section|trans }}</h2></div>
+                    <div class="card-header"><h2 class="h6 mb-0">{{ section|trans }}</h2></div>
                     <ul class="list-group list-group-flush">
                         {% for item in rows.added %}
                             <li class="list-group-item"><span class="badge text-bg-success">{{ 'calculation.added'|trans }}</span> {{ item.label }}</li>

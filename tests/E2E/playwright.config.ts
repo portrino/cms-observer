@@ -17,5 +17,7 @@ export default defineConfig({
     },
     projects: [
         { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+        // every test again in the dark mode: the demo user's theme "system" follows the browser
+        { name: 'chromium-dark', use: { ...devices['Desktop Chrome'], colorScheme: 'dark' } },
     ],
 });

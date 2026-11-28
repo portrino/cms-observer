@@ -1706,9 +1706,25 @@
         <source>appearance.language_auto</source>
         <target>Automatic (browser language)</target>
       </trans-unit>
-      <trans-unit id="appearance.language_saved" resname="appearance.language_saved">
-        <source>appearance.language_saved</source>
-        <target>Language saved.</target>
+      <trans-unit id="appearance.saved" resname="appearance.saved">
+        <source>appearance.saved</source>
+        <target>Appearance saved.</target>
+      </trans-unit>
+      <trans-unit id="appearance.theme" resname="appearance.theme">
+        <source>appearance.theme</source>
+        <target>Theme</target>
+      </trans-unit>
+      <trans-unit id="appearance.theme_system" resname="appearance.theme_system">
+        <source>appearance.theme_system</source>
+        <target>System (automatic)</target>
+      </trans-unit>
+      <trans-unit id="appearance.theme_light" resname="appearance.theme_light">
+        <source>appearance.theme_light</source>
+        <target>Light</target>
+      </trans-unit>
+      <trans-unit id="appearance.theme_dark" resname="appearance.theme_dark">
+        <source>appearance.theme_dark</source>
+        <target>Dark</target>
       </trans-unit>
       <trans-unit id="account.updated" resname="account.updated">
         <source>account.updated</source>

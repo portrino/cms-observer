@@ -1,0 +1,22 @@
+// Light and dark mode: Bootstrap switches its own colors by data-bs-theme on the body
+// (base.html.twig), these are ours. Surfaces are cards, tables, inputs, dropdowns, the topbar.
+:root,
+[data-bs-theme="light"] {
+    --app-surface-bg: #{$surface-bg};
+}
+
+@include color-mode(dark) {
+    --app-surface-bg: #{$surface-bg-dark};
+}
+
+// buttons on a dark page: the brand pink glares, a darker one there
+@include color-mode(dark) {
+    .btn-tertiary {
+        @include button-variant(shade-color($tertiary, 25%), shade-color($tertiary, 25%));
+    }
+
+    // the mid gray of "neutral" is too faint as outline text on a dark page, e.g. the theme choice
+    .btn-outline-neutral {
+        @include button-outline-variant(tint-color($gray-600, 40%));
+    }
+}
