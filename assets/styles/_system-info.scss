@@ -69,3 +69,12 @@
         width: 26rem;
     }
 }
+
+// repository, docs and issues in one row at the bottom
+.system-info-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0.2rem 1rem;
+}

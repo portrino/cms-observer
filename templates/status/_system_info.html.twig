@@ -1,12 +1,15 @@
 <turbo-frame id="system-info">
     {% set update = observer_update() %}
+    {% set repository = constant('App\\Service\\ObserverRelease::REPOSITORY') %}
+    {# a release links its own notes and docs; a branch checkout (dev-main) has no tag #}
+    {% set release = info.observer matches '/^\\d+\\.\\d+\\.\\d+$/' ? info.observer : null %}
     {% set icons ={observer: 'tag', symfony: 'box', environment: 'flag', php: 'code', database: 'database', webserver: 'server', os: 'monitor'} %}
     <h6 class="dropdown-header">{{ 'system_info.title'|trans }}</h6>
     <dl class="system-info-list">
         {% for key, value in info %}
             <div>
                 <dt>{{ icon(icons[key]) }} {{ ('system_info.' ~ key)|trans }}</dt>
-                <dd>{{ value }}</dd>
+                <dd>{% if key == 'observer' and release %}<a href="{{ repository }}/releases/tag/{{ release }}" target="_blank" rel="noopener">{{ value }}</a>{% else %}{{ value }}{% endif %}</dd>
             </div>
         {% endfor %}
     </dl>
@@ -18,5 +21,11 @@
             <span><strong>{{ 'system_info.update_available'|trans({version: update.version}) }}</strong> – <a href="{{ update.url }}" target="_blank" rel="noopener">{{ 'system_info.release_notes'|trans }}</a></span>
         </p>
     {% endif %}
+    <div class="dropdown-divider"></div>
+    <p class="system-info-links">
+        <a href="{{ repository }}" target="_blank" rel="noopener">GitHub</a>
+        <a href="{{ repository }}/tree/{{ release ?? 'main' }}/docs" target="_blank" rel="noopener">{{ 'system_info.docs'|trans }}</a>
+        <a href="{{ repository }}/issues" target="_blank" rel="noopener">{{ 'system_info.issues'|trans }}</a>
+    </p>
     {# the syncs' state and the status page link are in the sidebar, not repeated here #}
 </turbo-frame>

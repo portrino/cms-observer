@@ -15,6 +15,7 @@ use Twig\Attribute\AsTwigFunction;
  */
 class ObserverRelease
 {
+    public const string REPOSITORY = 'https://github.com/portrino/cms-observer';
     private const string LATEST_URL = 'https://api.github.com/repos/portrino/cms-observer/releases/latest';
     private const string CACHE_KEY = 'observer_release';
 

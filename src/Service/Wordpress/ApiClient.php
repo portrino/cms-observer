@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Wordpress;
 
+use App\Service\ObserverRelease;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -38,7 +39,7 @@ class ApiClient
     private const string THEME_INFO_URL = 'https://api.wordpress.org/themes/info/1.2/';
     private const string PLUGIN_SVN_BASE_URL = 'https://plugins.svn.wordpress.org';
     private const string CORE_SVN_TAGS_URL = 'https://core.svn.wordpress.org/tags/';
-    private const string USER_AGENT = 'cms-observer (+https://github.com/portrino/cms-observer)';
+    private const string USER_AGENT = 'cms-observer (+'.ObserverRelease::REPOSITORY.')';
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,

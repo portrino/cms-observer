@@ -93,6 +93,11 @@ class StatusControllerTest extends WebTestCase
         self::assertSelectorTextContains('dl', 'Web server nginx/1.27.0');
         // the syncs' state stays on the status page, only an update is a message here
         self::assertSelectorNotExists('.system-info-update');
+        // the tests run on a branch checkout: no release to link, the docs of main
+        self::assertSelectorNotExists('dl a[href*="/releases/tag/"]');
+        self::assertSelectorExists('.system-info-links a[href="https://github.com/portrino/cms-observer"]');
+        self::assertSelectorExists('.system-info-links a[href="https://github.com/portrino/cms-observer/tree/main/docs"]');
+        self::assertSelectorTextContains('.system-info-links a[href="https://github.com/portrino/cms-observer/issues"]', 'Report a bug');
     }
 
     public function testMarksTheBrandWhenANewerObserverIsReleased(): void

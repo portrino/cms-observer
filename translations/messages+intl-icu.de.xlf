@@ -950,6 +950,14 @@
         <source>system_info.release_notes</source>
         <target>Release Notes</target>
       </trans-unit>
+      <trans-unit id="system_info.docs" resname="system_info.docs">
+        <source>system_info.docs</source>
+        <target>Dokumentation</target>
+      </trans-unit>
+      <trans-unit id="system_info.issues" resname="system_info.issues">
+        <source>system_info.issues</source>
+        <target>Fehler melden</target>
+      </trans-unit>
       <trans-unit id="status.no_syncs" resname="status.no_syncs">
         <source>status.no_syncs</source>
         <target>Keine geplanten Syncs.</target>
