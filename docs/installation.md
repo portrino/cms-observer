@@ -99,6 +99,24 @@ With an existing `.env.local`, `bin/setup` only updates: dependencies,
 database migrations, assets and cache. The report API stays compatible with
 older clients, so the Observer can be updated before the clients.
 
+## Staging
+
+A staging Observer is installed like production, with `bin/setup` on its own
+checkout (it runs with `APP_ENV=prod` outside DDEV). Differences:
+
+- Its own database and URL; never share the production database.
+- It sends the same security mails. To keep them from customers and project
+  managers, use a mail catcher (e.g. Mailpit) as the Mailer DSN, or
+  `null://null` to send none.
+- It only gets the reports of sites whose client points to its URL with one
+  of its tokens. Without such sites, `php bin/console app:demo:seed` adds
+  demo projects.
+- With a copy of the production database, also copy `TOTP_ENCRYPTION_KEY`
+  from the production `.env.local`, otherwise every two-factor login has to
+  be reset. A later `bin/setup --setup` keeps it.
+- It syncs with Packagist, GitHub and Wordfence too; a GitHub token of its
+  own keeps the two instances from sharing a rate limit.
+
 ## Building elsewhere
 
 `bin/setup` builds on the server. To build on a CI or build server instead,
