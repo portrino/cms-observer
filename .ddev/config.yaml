@@ -1,6 +1,7 @@
 name: cms-observer
 type: symfony
 docroot: public
+disable_settings_management: true
 php_version: "8.4"
 webserver_type: apache-fpm
 xdebug_enabled: false
