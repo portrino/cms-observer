@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Command;
 
 use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -31,5 +32,26 @@ class UserCreateCommandTest extends KernelTestCase
 
         self::assertSame(Command::SUCCESS, $tester->execute(['email' => 'args@example.test', 'name' => 'Args', 'password' => 'secret'], ['interactive' => false]));
         self::assertNotNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'args@example.test']));
+    }
+
+    public function testCreatesNoLoginWhenThereIsOneAlready(): void
+    {
+        $tester = new CommandTester(new Application(self::bootKernel())->find('app:user:create'));
+        $tester->execute(['email' => 'first@example.test', 'name' => 'First', 'password' => 'secret'], ['interactive' => false]);
+        $users = static::getContainer()->get(UserRepository::class);
+        $before = $users->count();
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--if-no-users' => true], ['interactive' => false]));
+        self::assertStringContainsString('There is a login already', $tester->getDisplay());
+        self::assertSame($before, $users->count());
+    }
+
+    public function testCreatesTheFirstLoginWithIfNoUsers(): void
+    {
+        $tester = new CommandTester(new Application(self::bootKernel())->find('app:user:create'));
+        static::getContainer()->get(EntityManagerInterface::class)->createQuery('DELETE FROM App\\Entity\\User')->execute();
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['email' => 'only@example.test', 'name' => 'Only', 'password' => 'secret', '--if-no-users' => true], ['interactive' => false]));
+        self::assertNotNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'only@example.test']));
     }
 }

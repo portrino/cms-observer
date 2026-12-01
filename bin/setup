@@ -65,7 +65,7 @@ if [ "$mode" = setup ]; then
     if [ "$interactive" = yes ]; then
         echo
         echo "Create the first login:"
-        php bin/console app:user:create
+        php bin/console app:user:create --if-no-users
     else
         echo "Create a login with: php bin/console app:user:create"
     fi

@@ -10,6 +10,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -30,12 +31,19 @@ class UserCreateCommand extends Command
             // asked for when missing; the password then without echo and outside the shell history
             ->addArgument('email', InputArgument::OPTIONAL, 'Login email')
             ->addArgument('name', InputArgument::OPTIONAL, 'Display name')
-            ->addArgument('password', InputArgument::OPTIONAL, 'Login password');
+            ->addArgument('password', InputArgument::OPTIONAL, 'Login password')
+            // bin/setup: a re-run of the first-run steps on an existing database asks for no login
+            ->addOption('if-no-users', null, InputOption::VALUE_NONE, 'Only create the login when there is none yet');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+        if (true === $input->getOption('if-no-users') && 0 < $this->entityManager->getRepository(User::class)->count()) {
+            $io->note('There is a login already, none created.');
+
+            return Command::SUCCESS;
+        }
 
         $email = $input->getArgument('email') ?? $io->ask('Login email');
         $name = $input->getArgument('name') ?? $io->ask('Display name');
