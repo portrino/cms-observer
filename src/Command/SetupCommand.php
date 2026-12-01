@@ -83,8 +83,8 @@ class SetupCommand extends Command
         });
         $wordfenceApiKey = (string) $io->ask('Wordfence Intelligence API key (optional, checks WordPress plugins for vulnerabilities)', $this->option($input, 'wordfence-api-key') ?? $existing['WORDFENCE_API_KEY'] ?? '');
         $githubApiToken = (string) $io->ask('GitHub token without permissions (optional, reads the commits of TYPO3 packages for breaking changes)', $this->option($input, 'github-api-token') ?? $existing['GITHUB_API_TOKEN'] ?? '');
-        // Packagist asks API users for a contact; the Observer asks it for Craft CMS versions and advisories
-        $packagistContactEmail = (string) $io->ask('Contact address for Packagist (optional, sent with the Craft CMS version and advisory requests)', $this->option($input, 'packagist-contact-email') ?? $existing['PACKAGIST_CONTACT_EMAIL'] ?? '', self::checkOptionalEmail(...));
+        // Packagist asks API users for a contact; the Observer asks it for TYPO3 and Craft CMS versions and advisories
+        $packagistContactEmail = (string) $io->ask('Contact address for Packagist (optional, sent with every Packagist API request)', $this->option($input, 'packagist-contact-email') ?? $existing['PACKAGIST_CONTACT_EMAIL'] ?? '', self::checkOptionalEmail(...));
         $timezone = $this->askRequired($io, 'Timezone of the times the Observer records and shows', $this->option($input, 'timezone') ?? $existing['APP_TIMEZONE'] ?? date_default_timezone_get(), static function (string $timezone): string {
             if (!in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
                 throw new \RuntimeException('Enter a timezone like Europe/Berlin.');
