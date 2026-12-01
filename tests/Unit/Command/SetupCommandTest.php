@@ -44,6 +44,14 @@ class SetupCommandTest extends TestCase
         self::assertSame('', $env['PACKAGIST_CONTACT_EMAIL']);
     }
 
+    public function testWritesTheEnvironmentItRunsIn(): void
+    {
+        $tester = $this->createTester('11.8.0-MariaDB', 'dev');
+
+        self::assertSame(Command::SUCCESS, $tester->execute($this->options(), ['interactive' => false]));
+        self::assertSame('dev', $this->readEnvFile()['APP_ENV']);
+    }
+
     public function testAsksInteractively(): void
     {
         $tester = $this->createTester('8.0.46');
@@ -65,7 +73,7 @@ class SetupCommandTest extends TestCase
     {
         $probe = self::createStub(DatabaseServerProbe::class);
         $probe->method('detectServerVersion')->willThrowException(new \RuntimeException('Access denied for user "u"'));
-        $tester = new CommandTester(new SetupCommand(new EnvFileWriter(), $probe, $this->envFile));
+        $tester = new CommandTester(new SetupCommand(new EnvFileWriter(), $probe, $this->envFile, 'prod'));
 
         try {
             $tester->execute($this->options(), ['interactive' => false]);
@@ -129,12 +137,12 @@ class SetupCommandTest extends TestCase
         ];
     }
 
-    private function createTester(string $serverVersion): CommandTester
+    private function createTester(string $serverVersion, string $environment = 'prod'): CommandTester
     {
         $probe = self::createStub(DatabaseServerProbe::class);
         $probe->method('detectServerVersion')->willReturn($serverVersion);
 
-        return new CommandTester(new SetupCommand(new EnvFileWriter(), $probe, $this->envFile));
+        return new CommandTester(new SetupCommand(new EnvFileWriter(), $probe, $this->envFile, $environment));
     }
 
     /**

@@ -29,6 +29,9 @@ class SetupCommand extends Command
         private readonly DatabaseServerProbe $databaseServerProbe,
         #[Autowire('%kernel.project_dir%/.env.local')]
         private readonly string $envFilePath,
+        // prod, or dev when bin/setup runs in DDEV
+        #[Autowire(param: 'kernel.environment')]
+        private readonly string $environment,
     ) {
         parent::__construct();
     }
@@ -91,7 +94,7 @@ class SetupCommand extends Command
         });
 
         $this->envFileWriter->write($this->envFilePath, [
-            'APP_ENV' => 'prod',
+            'APP_ENV' => $this->environment,
             // kept on a re-run: a new TOTP key would lock out every two-factor user
             'APP_SECRET' => $existing['APP_SECRET'] ?? bin2hex(random_bytes(32)),
             'TOTP_ENCRYPTION_KEY' => $existing['TOTP_ENCRYPTION_KEY'] ?? base64_encode(random_bytes(32)),

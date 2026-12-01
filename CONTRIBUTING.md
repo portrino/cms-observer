@@ -9,6 +9,20 @@ the project. To ensure a smooth process and maintain high code quality, please f
 
 ## Preparation
 
+Either let `bin/setup` do the installation, or run the steps yourself (below). After cloning:
+
+```bash
+ddev start
+ddev exec bin/setup
+```
+
+In the DDEV container `bin/setup` sets up for development: with the dev dependencies, `APP_ENV=dev` and without
+compiled assets. On the first run it asks for the settings with DDEV's values as defaults, writes `.env.local`, creates
+the database schema, builds the CSS and creates a login. With an existing `.env.local` it only updates the installation;
+`ddev exec bin/setup --setup` asks again. For the tests create a `.env.test.local` yourself (below).
+
+The manual steps:
+
 ```bash
 # Clone repository
 git clone https://github.com/portrino/cms-observer.git
@@ -52,7 +66,8 @@ through the clients, see [clients](docs/clients.md).
 
 ### After a pull or switching branches
 
-Repeat the steps that the changes need. In doubt run all of them, they do nothing when nothing changed.
+Run `ddev exec bin/setup`, or repeat the steps that the changes need. In doubt run all of them, they do nothing
+when nothing changed. The test database is always migrated separately (last command).
 
 ```bash
 ddev composer install                                    # composer.lock changed

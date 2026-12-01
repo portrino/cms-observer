@@ -24,6 +24,17 @@ class UpgradeCommandTest extends TestCase
         ], $this->runUpgrade([]));
     }
 
+    public function testDoesNotCompileTheAssetsInDevelopment(): void
+    {
+        self::assertSame([
+            'doctrine:database:create --if-not-exists',
+            'doctrine:migrations:migrate --no-interaction --allow-no-migration',
+            'importmap:install',
+            'sass:build',
+            'cache:clear',
+        ], $this->runUpgrade([], 'dev'));
+    }
+
     public function testCanSkipTheAssets(): void
     {
         self::assertSame([
@@ -38,7 +49,7 @@ class UpgradeCommandTest extends TestCase
         $runner = $this->createMock(ConsoleRunner::class);
         $runner->expects(self::never())->method('run');
 
-        $tester = new CommandTester(new UpgradeCommand($runner, sys_get_temp_dir(), ''));
+        $tester = new CommandTester(new UpgradeCommand($runner, sys_get_temp_dir(), '', 'prod'));
 
         self::assertSame(Command::FAILURE, $tester->execute([]));
         self::assertStringContainsString('APP_SECRET is empty', $tester->getDisplay());
@@ -49,7 +60,7 @@ class UpgradeCommandTest extends TestCase
      *
      * @return list<string> the commands run
      */
-    private function runUpgrade(array $options): array
+    private function runUpgrade(array $options, string $environment = 'prod'): array
     {
         $commands = [];
         $runner = self::createStub(ConsoleRunner::class);
@@ -57,7 +68,7 @@ class UpgradeCommandTest extends TestCase
             $commands[] = implode(' ', $arguments);
         });
 
-        $tester = new CommandTester(new UpgradeCommand($runner, sys_get_temp_dir(), 'a-secret'));
+        $tester = new CommandTester(new UpgradeCommand($runner, sys_get_temp_dir(), 'a-secret', $environment));
         self::assertSame(Command::SUCCESS, $tester->execute($options));
 
         return $commands;

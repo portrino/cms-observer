@@ -28,6 +28,8 @@ class UpgradeCommand extends Command
         // Symfony's kernel.secret, which it expects to be set
         #[Autowire(env: 'APP_SECRET')]
         private readonly string $appSecret,
+        #[Autowire(param: 'kernel.environment')]
+        private readonly string $environment,
     ) {
         parent::__construct();
     }
@@ -54,7 +56,11 @@ class UpgradeCommand extends Command
         ];
         if (true !== $input->getOption('skip-assets')) {
             // sass:build downloads the Dart Sass binary on its first run
-            $steps['Assets'] = [['importmap:install'], ['sass:build'], ['asset-map:compile']];
+            $steps['Assets'] = [['importmap:install'], ['sass:build']];
+            // compiled assets in public/assets/ would hide every local change in development
+            if ('dev' !== $this->environment) {
+                $steps['Assets'][] = ['asset-map:compile'];
+            }
         }
         // in a process of its own: a command can't clear the cache of the kernel it runs in
         $steps['Cache'] = [['cache:clear']];

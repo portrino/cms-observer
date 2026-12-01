@@ -1,6 +1,9 @@
 #!/bin/sh
 #
 # Installs or updates a CMS Observer for production, see docs/installation.md.
+# In a DDEV container it sets up the development environment instead, with the
+# dev dependencies, without compiled assets and with the DDEV settings as the
+# defaults, see CONTRIBUTING.md.
 #
 #   bin/setup              first run: asks for the settings, then sets everything up;
 #                          afterwards: updates to the checked-out version
@@ -14,9 +17,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-# before Composer: its scripts and every bin/console call must boot the prod kernel,
-# the dev bundles aren't installed with --no-dev
-APP_ENV=prod
+# before Composer: its scripts and every bin/console call must boot the kernel that
+# matches the installed packages, the dev bundles aren't installed with --no-dev
+if [ "${IS_DDEV_PROJECT:-}" = true ]; then dev=yes; APP_ENV=dev; else dev=no; APP_ENV=prod; fi
 export APP_ENV
 
 fail() {
@@ -45,9 +48,18 @@ for argument in "$@"; do
     case "$argument" in -n|--no-interaction) interactive=no ;; esac
 done
 
-"$composer" install --no-dev --optimize-autoloader --no-interaction
+if [ "$dev" = yes ]; then
+    "$composer" install --no-interaction
+else
+    "$composer" install --no-dev --optimize-autoloader --no-interaction
+fi
 
 if [ "$mode" = setup ]; then
+    if [ "$dev" = yes ]; then
+        # DDEV's database and Mailpit as defaults; options given to bin/setup come later and win
+        set -- --observer-url="$DDEV_PRIMARY_URL" --database-url=mysql://db:db@db:3306/db \
+            --mailer-dsn=smtp://localhost:1025 --timezone=Europe/Berlin "$@"
+    fi
     php bin/console app:setup "$@"
     php bin/console app:upgrade
     if [ "$interactive" = yes ]; then
@@ -57,9 +69,12 @@ if [ "$mode" = setup ]; then
     else
         echo "Create a login with: php bin/console app:user:create"
     fi
-    echo
-    echo "Last step: run the scheduler every minute, e.g. with this cron job:"
-    echo "* * * * * $(command -v php) $(pwd)/bin/console messenger:consume scheduler_default --time-limit=55 --memory-limit=128M"
+    # in development DDEV runs the scheduler, see .ddev/crontab
+    if [ "$dev" = no ]; then
+        echo
+        echo "Last step: run the scheduler every minute, e.g. with this cron job:"
+        echo "* * * * * $(command -v php) $(pwd)/bin/console messenger:consume scheduler_default --time-limit=55 --memory-limit=128M"
+    fi
 else
     php bin/console app:upgrade "$@"
 fi
