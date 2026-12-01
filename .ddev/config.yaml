@@ -1,7 +1,6 @@
 name: cms-observer
 type: symfony
 docroot: public
-disable_settings_management: true
 php_version: "8.4"
 webserver_type: apache-fpm
 xdebug_enabled: false
@@ -18,6 +17,7 @@ hooks:
 webimage_extra_packages: [cron, graphicsmagick, mc]
 use_dns_when_possible: true
 composer_version: "2"
+disable_settings_management: true
 web_environment: []
 nodejs_version: "24"
 corepack_enable: false
@@ -35,7 +35,7 @@ corepack_enable: false
 
 # docroot: <relative_path> # Relative path to the directory containing index.php.
 
-# php_version: "8.4"  # PHP version to use, "5.6" through "8.5"
+# php_version: "8.4"  # PHP version to use; see https://docs.ddev.com/en/stable/users/configuration/config/#php_version.
 
 # You can explicitly specify the webimage but this
 # is not recommended, as the images are often closely tied to DDEV's behavior,
