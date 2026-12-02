@@ -584,7 +584,7 @@
       </trans-unit>
       <trans-unit id="badge.infra.db_insecure" resname="badge.infra.db_insecure">
         <source>badge.infra.db_insecure</source>
-        <target>Unsichere Datenbank-Version {version}</target>
+        <target>Datenbank-Version {version} erhält keine Sicherheitsupdates mehr (End of Life überschritten)</target>
       </trans-unit>
       <trans-unit id="badge.infra.context" resname="badge.infra.context">
         <source>badge.infra.context</source>
