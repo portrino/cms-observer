@@ -8,6 +8,7 @@ use App\Entity\SitePackage;
 use App\Entity\Typo3\ExtensionAdvisory;
 use App\Repository\Typo3\ExtensionAdvisoryRepository;
 use App\Service\SecurityNotifier;
+use App\Utility\ComposerUtility;
 use App\Utility\Typo3\ExtensionUtility;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -26,6 +27,12 @@ class SitePackageAdvisoryEvaluator
 
     public function evaluate(SitePackage $package): void
     {
+        if (!ComposerUtility::canRate($package->getVersion())) {
+            $package->setMatchedAdvisory(null); // a branch sorts below every version, so "x and below" would match
+
+            return;
+        }
+
         $previousAdvisory = $package->getMatchedAdvisory();
         $matched = array_find(
             $this->advisoryRepository->findByExtensionKey($package->getName()),

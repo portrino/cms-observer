@@ -66,6 +66,36 @@ class ExtensionVersionSynchronizerTest extends TestCase
         }
     }
 
+    public function testBranchesAreNotLookedUp(): void
+    {
+        $site = new Site('Example', CmsType::Typo3, 'https://example.test', 'token-hash');
+        $sitePackageRepository = self::createStub(SitePackageRepository::class);
+        $sitePackageRepository->method('findByPackageType')->willReturn([
+            new SitePackage($site, 'local_ext', 'Local', 'dev-main', true),
+            new SitePackage($site, 'local_alias', 'Local', '1.0.x-dev', true),
+            new SitePackage($site, 'news', 'News', 'dev-main', true),
+            new SitePackage($site, 'news', 'News', '12.3.1', true), // a release on another site
+        ]);
+
+        $processedKeys = [];
+        $apiClient = self::createStub(TerExtensionApiClient::class);
+        $apiClient->method('getVersionHistory')->willReturnCallback(static function (string $key) use (&$processedKeys): array {
+            $processedKeys[] = $key;
+
+            return [];
+        });
+
+        new ExtensionVersionSynchronizer(
+            $apiClient,
+            $sitePackageRepository,
+            self::createStub(TerExtensionVersionRepository::class),
+            self::createStub(TerExtensionMetaRepository::class),
+            self::createStub(EntityManagerInterface::class),
+        )->sync();
+
+        self::assertSame(['news'], $processedKeys);
+    }
+
     // Regression: known keys were refreshed in package order, so the same 20
     // came first every run and the rest never got new TER releases.
     public function testKnownKeysAreRefreshedLeastRecentlyFetchedFirst(): void

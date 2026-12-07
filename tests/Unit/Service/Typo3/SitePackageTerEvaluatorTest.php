@@ -16,6 +16,7 @@ use App\Service\SecurityNotifier;
 use App\Service\Typo3\ExtensionVersionCatalog;
 use App\Service\Typo3\PackageUpdateResolver;
 use App\Service\Typo3\SitePackageTerEvaluator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class SitePackageTerEvaluatorTest extends TestCase
@@ -116,6 +117,26 @@ class SitePackageTerEvaluatorTest extends TestCase
         self::assertSame('1.1.0', $package->getLatestVersion());
     }
 
+    #[DataProvider('branches')]
+    public function testABranchIsNotComparedWithReleases(string $branch): void
+    {
+        $package = $this->evaluate($branch, [['8.3.1', '13'], ['9.0.0', '13,14']]);
+
+        self::assertNull($package->isInsecure());
+        self::assertNull($package->isOutdated(), 'a verdict from before is cleared');
+        self::assertNull($package->getLatestVersion());
+        self::assertNull($package->getNewerCoreVersion());
+    }
+
+    /**
+     * @return iterable<array{string}>
+     */
+    public static function branches(): iterable
+    {
+        yield ['dev-main'];
+        yield ['1.0.x-dev'];
+    }
+
     public function testUnsyncedExtensionsStayUnknown(): void
     {
         $package = $this->evaluate('8.3.1', []);
@@ -132,6 +153,7 @@ class SitePackageTerEvaluatorTest extends TestCase
         $site = new Site('Example', CmsType::Typo3, 'https://example.test', 'token-hash');
         $site->recordReport('13.4.20', '8.3.0', '10.11.0');
         $package = new SitePackage($site, 'typo3_console', 'TYPO3 Console', $installed, true, 'vendor/typo3-console');
+        $package->setVersionStatus(null, true, '99.0.0'); // from an earlier run
 
         $entities = array_map(
             static fn (array $v): TerExtensionVersion => new TerExtensionVersion(

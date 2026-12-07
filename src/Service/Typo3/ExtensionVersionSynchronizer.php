@@ -11,6 +11,7 @@ use App\Repository\SitePackageRepository;
 use App\Repository\Typo3\TerExtensionMetaRepository;
 use App\Repository\Typo3\TerExtensionVersionRepository;
 use App\Service\SiteCoreVersionEvaluator;
+use App\Utility\ComposerUtility;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -64,7 +65,10 @@ class ExtensionVersionSynchronizer
     {
         $keys = [];
         foreach ($this->sitePackageRepository->findByPackageType(PackageType::Typo3CmsExtension) as $package) {
-            $keys[$package->getName()] = true;
+            // a branch like "dev-main" is most likely a local or Git-only extension, unknown to the TER
+            if (ComposerUtility::canRate($package->getVersion())) {
+                $keys[$package->getName()] = true;
+            }
         }
 
         // Never-synced keys first, so a key beyond MAX_KEYS_PER_RUN isn't stuck

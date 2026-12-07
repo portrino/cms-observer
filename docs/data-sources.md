@@ -24,8 +24,9 @@ version come from its requirements of the core packages (`typo3/cms-*`):
 a major counts when every one of them admits it. A version in both sources
 takes its majors from Packagist, its security flag from the TER.
 Packages that aren't on the TER, wordpress.org or Packagist, e.g. a site's own
-extensions, stay "unknown", and so do Craft plugins installed from a branch
-like `dev-main`.
+extensions, stay "unknown". So do TYPO3 extensions and Craft plugins installed
+from a branch like `dev-main`; for such TYPO3 extensions the TER and Packagist
+aren't even asked, unless another project reports a release of them.
 
 ![A project rated against these sources: PHP, database, core releases and the versions of a package](images/project.png)
 

@@ -6,7 +6,9 @@ namespace App\Service\Typo3;
 
 use App\Entity\SitePackage;
 use App\Repository\Typo3\TerExtensionVersionRepository;
+use App\Service\PackageUpdate;
 use App\Service\SecurityNotifier;
+use App\Utility\ComposerUtility;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -33,6 +35,13 @@ class SitePackageTerEvaluator
     public function evaluateAll(iterable $packages): void
     {
         foreach ($packages as $package) {
+            if (!ComposerUtility::canRate($package->getVersion())) {
+                // a branch can't be compared with releases: unknown
+                $package->setVersionStatus(null, null, null);
+                $package->applyUpdate(new PackageUpdate());
+                continue;
+            }
+
             $wasInsecure = $package->isInsecure();
 
             $cached = $this->versionRepository->findOneByExtensionKeyAndVersion($package->getName(), $package->getVersion());

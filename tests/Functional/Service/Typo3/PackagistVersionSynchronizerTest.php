@@ -32,6 +32,7 @@ class PackagistVersionSynchronizerTest extends KernelTestCase
         $entityManager->persist($site);
         $entityManager->persist(new SitePackage($site, 'http2', 'HTTP/2', '3.0.0', true, 'b13/http2'));
         $entityManager->persist(new SitePackage($site, 'private', 'Private', '1.0.0', true, 'acme/private'));
+        $entityManager->persist(new SitePackage($site, 'branch', 'Branch', 'dev-main', true, 'vendor/branch'));
         // an older client reports no Composer name, the TER's Packagist link has it
         $entityManager->persist(new SitePackage($site, 'legacy_ext', 'Legacy', '1.0.0', true));
         $entityManager->persist(new TerExtensionMeta('legacy_ext', 'https://packagist.org/packages/vendor/legacy-ext', null, null));
@@ -50,6 +51,7 @@ class PackagistVersionSynchronizerTest extends KernelTestCase
                 ['version' => '2.0.0', 'require' => ['php' => '^7.4']],
                 ['version' => '4.2.0-beta1'],
             ]]]),
+            str_contains($url, 'vendor/branch') => throw new \LogicException('a branch is not looked up'),
             default => new MockResponse('', ['http_code' => 404]),
         });
         $container = static::getContainer();

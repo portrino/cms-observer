@@ -18,6 +18,7 @@ use App\Repository\Wordpress\PluginInfoRepository;
 use App\Repository\Wordpress\PluginVersionRepository;
 use App\Repository\Wordpress\PluginVulnerabilityRepository;
 use App\Service\Typo3\ExtensionVersionCatalog;
+use App\Utility\ComposerUtility;
 use App\Utility\Craft\AdvisoryUtility;
 use App\Utility\Craft\PluginVersionUtility;
 
@@ -121,9 +122,9 @@ class SitePackageDetailsProvider
         $cached = $this->terVersionRepository->findOneByExtensionKeyAndVersion($package->getName(), $package->getVersion());
         $meta = $this->terMetaRepository->findOneByExtensionKey($package->getName());
 
-        // from the TER and Packagist, also those for a newer TYPO3
+        // from the TER and Packagist, also those for a newer TYPO3; nothing is newer than a branch
         $newerVersions = array_values(array_filter(
-            $this->typo3VersionCatalog->versionsOf($package->getName(), $package->getComposerName()),
+            ComposerUtility::canRate($package->getVersion()) ? $this->typo3VersionCatalog->versionsOf($package->getName(), $package->getComposerName()) : [],
             static fn (ExtensionVersion $v): bool => version_compare($v->version, $package->getVersion(), '>'),
         ));
         $versionStates = [];

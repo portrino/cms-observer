@@ -13,6 +13,7 @@ use App\Repository\Typo3\CoreReleaseRepository;
 use App\Repository\Typo3\PackagistVersionRepository;
 use App\Service\AbstractPackagistVersionSynchronizer;
 use App\Service\PackagistApiClient;
+use App\Utility\ComposerUtility;
 use App\Utility\Typo3\ExtensionUtility;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -52,10 +53,10 @@ class PackagistVersionSynchronizer extends AbstractPackagistVersionSynchronizer
         return PackageType::Typo3CmsExtension;
     }
 
-    // older clients report no Composer name, the TER's Packagist link has it
+    // older clients report no Composer name, the TER's Packagist link has it; a branch is most likely not published
     protected function composerName(SitePackage $package): ?string
     {
-        return $this->versionCatalog->composerNameOf($package->getName(), $package->getComposerName());
+        return ComposerUtility::canRate($package->getVersion()) ? $this->versionCatalog->composerNameOf($package->getName(), $package->getComposerName()) : null;
     }
 
     protected function create(string $packageName, array $data): PackagistVersion

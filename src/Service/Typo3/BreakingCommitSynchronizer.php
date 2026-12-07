@@ -11,6 +11,7 @@ use App\Repository\Typo3\PackagistVersionRepository;
 use App\Service\VcsPlatform\RateLimitException;
 use App\Service\VcsPlatform\VcsPlatformInterface;
 use App\Service\VcsPlatform\VcsPlatforms;
+use App\Utility\ComposerUtility;
 use App\Utility\Typo3\ExtensionUtility;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -112,6 +113,9 @@ class BreakingCommitSynchronizer
     {
         $oldest = [];
         foreach ($this->sitePackageRepository->findByPackageType(PackageType::Typo3CmsExtension) as $package) {
+            if (!ComposerUtility::canRate($package->getVersion())) {
+                continue; // a branch would count as older than every release
+            }
             $name = $this->versionCatalog->composerNameOf($package->getName(), $package->getComposerName());
             if (null !== $name && (!isset($oldest[$name]) || version_compare($package->getVersion(), $oldest[$name], '<'))) {
                 $oldest[$name] = $package->getVersion();
