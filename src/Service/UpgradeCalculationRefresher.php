@@ -12,8 +12,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The rows of a version brought up to the project's latest report: package rows get their
- * installed and target version, to-do and section anew, but keep what people entered
- * (hours, notes, assignee, label, a "Replace" or "Remove" decision). A row whose versions
+ * installed and target version and to-do anew, but keep their section and place and what
+ * people entered (hours, notes, assignee, label, a "Replace" or "Remove" decision). A row whose versions
  * or to-do changed gets the fresh notes and their color instead, e.g. green once the
  * package was updated; the old ones stay in the previous version. Packages no longer
  * installed are left out, new ones added; rows without a package stay as they are.
@@ -80,7 +80,7 @@ final readonly class UpgradeCalculationRefresher
     }
 
     /**
-     * The fresh versions, to-do and section with what people entered on the old row; a row
+     * The fresh versions and to-do with the section and what people entered on the old row; a row
      * whose preset changed since, e.g. the package was updated or GitHub found breaking commits,
      * takes the fresh notes, their color and preset hours too (checked before saving).
      */
@@ -88,12 +88,12 @@ final readonly class UpgradeCalculationRefresher
     {
         $decided = in_array($item->status, self::DECISIONS, true);
         $judgedAnew = !$decided && (null !== $item->preset
-            ? $item->preset !== $now->preset
+            ? !in_array($item->preset, $now->presets, true)
             // a row from before presets were remembered: judged anew when its versions or to-do changed
             : $item->installedVersion !== $now->installedVersion || $item->targetVersion !== $now->targetVersion || $item->status !== $now->status);
 
         return new UpgradeItem(
-            $now->section, $item->label, $item->package, $item->packageType, $now->installedVersion, $now->targetVersion,
+            $item->section, $item->label, $item->package, $item->packageType, $now->installedVersion, $now->targetVersion,
             $decided ? $item->status : $now->status,
             ...($judgedAnew ? self::freshHours($item, $now) : [$item->minHours, $item->maxHours]),
             notes: $judgedAnew ? $now->notes : $item->notes,
@@ -124,7 +124,6 @@ final readonly class UpgradeCalculationRefresher
             $old->installedVersion !== $new->installedVersion ? $this->translator->trans('calculation.change.installed', ['old' => $old->installedVersion ?? '–', 'new' => $new->installedVersion ?? '–']) : null,
             $old->targetVersion !== $new->targetVersion ? $this->translator->trans('calculation.change.target', ['old' => $old->targetVersion ?? '–', 'new' => $new->targetVersion ?? '–']) : null,
             $old->status !== $new->status ? $this->translator->trans('calculation.change.status', ['old' => $old->status?->trans($this->translator) ?? '–', 'new' => $new->status?->trans($this->translator) ?? '–']) : null,
-            $old->section !== $new->section ? $this->translator->trans('calculation.change.moved', ['section' => $new->section->trans($this->translator)]) : null,
             $old->notes !== $new->notes || $old->noteLevel !== $new->noteLevel ? $this->translator->trans('calculation.change.notes') : null,
         ], static fn (?string $change): bool => null !== $change);
 

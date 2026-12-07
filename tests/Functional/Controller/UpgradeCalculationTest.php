@@ -388,6 +388,43 @@ class UpgradeCalculationTest extends WebTestCase
         self::assertSame(UpgradeItemStatus::Manual, $packages['new_ext'][1]);
     }
 
+    public function testRefreshLeavesRowsInTheirSection(): void
+    {
+        $site = $this->typo3Site();
+        $this->entityManager->persist(new SitePackage($site, 'acme_ext', 'Acme', '1.0.0', true, 'acme/acme-ext'));
+        $this->entityManager->persist(new PackagistVersion('acme/acme-ext', '1.0.0', null, [13]));
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/projects/'.$site->getId().'/calculations/new?target=14');
+        $form = $crawler->selectButton('Save as new version')->form([
+            'upgrade_calculation_version[hourlyRate]' => '100',
+            'upgrade_calculation_version[managementPercent]' => '10',
+            'upgrade_calculation_version[author]' => 'JD',
+        ]);
+        // news is dragged to the custom packages, as form_collection_controller.js renames its fields
+        $values = $form->getPhpValues();
+        $rows = &$values['upgrade_calculation_version'];
+        self::assertSame(['acme_ext', 'news'], array_column($rows['packages'], 'package'));
+        $rows['packages'][0] = ['notes' => 'Ask Acme', 'maxHours' => '4'] + $rows['packages'][0];
+        $rows['own-packages'][7] = ['notes' => 'Our fork', 'maxHours' => '3'] + $rows['packages'][1];
+        unset($rows['packages'][1]);
+        $this->client->request('POST', $form->getUri(), $values);
+        self::assertResponseRedirects();
+        $calculation = $this->calculationOf($site);
+
+        // since then the vendor of the other one became the agency's
+        $crawler = $this->client->request('GET', '/settings/planning');
+        $this->client->submit($crawler->selectButton('Save')->form(['agency_settings[packagistVendors]' => 'acme']));
+
+        $this->client->request('GET', '/calculations/'.$calculation?->getId().'/refresh');
+
+        self::assertSelectorNotExists('tr.upgrade-changed-row', 'nothing but the section would differ');
+        self::assertInputValueSame('upgrade_calculation_version[own-packages][0][package]', 'news');
+        self::assertInputValueSame('upgrade_calculation_version[own-packages][0][notes]', 'Our fork');
+        self::assertInputValueSame('upgrade_calculation_version[packages][0][package]', 'acme_ext');
+        self::assertInputValueSame('upgrade_calculation_version[packages][0][notes]', 'Ask Acme');
+    }
+
     public function testUnknownTargetIsNotFound(): void
     {
         $site = $this->typo3Site();

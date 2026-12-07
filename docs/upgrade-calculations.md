@@ -16,6 +16,7 @@ target major and **Start**.
   testing. "Third-party packages" and "Custom packages" are positions too,
   their hours are the sums of those sections. Positions can be added,
   removed and reordered by dragging; the two package sums can't be removed.
+  Packages can also be dragged from one package section to the other.
   The prefilled positions are named in the language of whoever starts the
   calculation; the two sums always show in the reader's language.
 - **Third-party packages**: packages the Observer has release data for. For
@@ -68,7 +69,8 @@ customer; later versions are still possible.
   between two versions.
 - **Edit → Refresh from report** brings the package rows up to the
   project's latest report: installed and target versions and to-dos are
-  recalculated, hours, notes and "Replace" or "Remove" decisions are kept,
+  recalculated, hours, notes and "Replace" or "Remove" decisions are kept
+  and rows stay in their section and place,
   packages no longer installed are left out and new ones added. Nothing is
   saved until the result is saved as a new version.
 - **Print / PDF** prints the calculation with its changelog, without who does

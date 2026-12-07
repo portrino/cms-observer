@@ -63,7 +63,9 @@
         {% for section in ['positions', 'packages', 'own-packages', 'optional'] %}
             {% set collection = form[section] %}
             {% set package = section in ['packages', 'own-packages'] %}
-            <div class="card mb-3" data-controller="form-collection" data-form-collection-index-value="{{ collection|length > 0 ? max(collection|keys) + 1 : 0 }}">
+            <div class="card mb-3" data-controller="form-collection" data-action="dragover->form-collection#dragOver drop->form-collection#drop"
+                 data-form-collection-group-value="{{ package ? 'packages' : section }}" data-form-collection-name-value="{{ collection.vars.full_name }}" data-form-collection-id-value="{{ collection.vars.id }}"
+                 data-form-collection-index-value="{{ collection|length > 0 ? max(collection|keys) + 1 : 0 }}">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h2 class="h6 mb-0">{{ collection.vars.label|trans }}</h2>
                     <button type="button" class="btn btn-sm btn-outline-neutral d-inline-flex align-items-center gap-1" data-action="form-collection#add">{{ icon('plus') }} {{ 'calculation.add_row'|trans }}</button>
@@ -82,7 +84,7 @@
                                 <th class="upgrade-col-actions"><span class="visually-hidden">{{ 'calculation.actions'|trans }}</span></th>
                             </tr>
                         </thead>
-                        <tbody data-form-collection-target="rows" data-action="dragstart->form-collection#dragStart dragover->form-collection#dragOver drop->form-collection#drop dragend->form-collection#dragEnd">
+                        <tbody data-form-collection-target="rows" data-action="dragstart->form-collection#dragStart dragend->form-collection#dragEnd">
                             {% for entry in collection %}
                                 {{ u.form_row(entry, package, previous ?? []) }}
                             {% endfor %}

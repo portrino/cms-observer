@@ -114,6 +114,27 @@ test('rows of a calculation can be added and removed before saving', async ({ pa
     await expect(page.getByLabel('Max hours of Third-party packages')).toHaveValue('3.00');
     await expect(page.getByLabel('Min hours of Third-party packages')).toHaveValue('3.00');
 
+    // a package row moves to the other package section and back, its hours with it; not to the positions
+    const ownRows = page.locator('#upgrade-own-packages tbody tr');
+    const ownCard = page.locator('#upgrade-calculation-form .card').filter({ has: page.locator('#upgrade-own-packages') });
+    const handle = (rows) => rows.first().getByRole('button', { name: /Move row/ });
+    const packageRows = page.locator('#upgrade-packages tbody tr');
+    await expect(ownRows).toHaveCount(0);
+    await handle(packageRows).dragTo(positions.nth(0));
+    await expect(packageRows).toHaveCount(1);
+    await handle(packageRows).dragTo(ownCard.locator('thead'));
+    await expect(ownRows).toHaveCount(1);
+    await expect(packageRows).toHaveCount(0);
+    await expect(page.getByLabel('Max hours of Custom packages')).toHaveValue('3.00');
+    await expect(page.getByLabel('Max hours of Third-party packages')).toHaveValue('0.00');
+    await handle(ownRows).press('ArrowUp');
+    await expect(packageRows).toHaveCount(1);
+    await expect(handle(packageRows)).toBeFocused();
+    await handle(packageRows).press('ArrowDown');
+    await expect(ownRows).toHaveCount(1);
+    const names = await ownRows.locator('[name]').evaluateAll((fields) => fields.map((field) => field.getAttribute('name')));
+    expect(names.filter((name) => !name!.startsWith('upgrade_calculation_version[own-packages]['))).toEqual([]);
+
     // pricing applies to the whole calculation: it comes before all sections
     const pricing = await page.locator('#upgradePricing').boundingBox();
     const firstSection = await page.locator('#upgrade-positions').boundingBox();
@@ -134,8 +155,8 @@ test('rows of a calculation can be added and removed before saving', async ({ pa
     await expect(page.locator('#upgrade-positions tbody tr').first()).toContainText('Testing');
     await expect(page.locator('#upgrade-optional')).toContainText('Content blocks migration');
     await expect(page.locator('#upgradeTotals')).toContainText('Optional, incl. project management');
-    await expect(page.locator('#upgrade-packages')).toContainText('news');
-    await expect(page.locator('#upgrade-packages td.table-warning strong')).toHaveText('See the changelog of 13.0');
+    await expect(page.locator('#upgrade-own-packages')).toContainText('news');
+    await expect(page.locator('#upgrade-own-packages td.table-warning strong')).toHaveText('See the changelog of 13.0');
 
     // refreshing is an option of the edit button
     await page.getByRole('button', { name: 'More ways to edit' }).click();
@@ -163,6 +184,6 @@ test('rows of a calculation can be added and removed before saving', async ({ pa
     await expect(page.locator('#upgradeProject')).toBeVisible();
     await expect(page.locator('#upgradeProject')).toContainText(project.name);
     await expect(page.getByText(/^\s*Version of /)).toBeHidden();
-    await expect(page.locator('#upgrade-packages').getByRole('columnheader', { name: 'By' })).toBeHidden();
+    await expect(page.locator('#upgrade-own-packages').getByRole('columnheader', { name: 'By' })).toBeHidden();
     await page.emulateMedia({ media: 'screen' });
 });

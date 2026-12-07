@@ -55,4 +55,11 @@ class UpgradeItemTest extends TestCase
 
         self::assertSame(['Third-party packages', null, null, 'Kept'], [$item->label, $item->minHours, $item->maxHours, $item->notes]);
     }
+
+    public function testFingerprintsOfSavedVersionsStillMatch(): void
+    {
+        $item = new UpgradeItem(UpgradeSection::Packages, 'ext', 'ext', status: UpgradeItemStatus::Manual)->withPreset();
+
+        self::assertContains('50747643a84dc5f2', $item->presets, 'as saved when the row was drafted as a custom package');
+    }
 }

@@ -5,11 +5,15 @@ import { Controller } from '@hotwired/stimulus';
  * from the prototype in a <template>, with "__name__" replaced by a fresh index.
  * Rows are moved by dragging their handle, or with the arrow keys on it.
  * Moving only changes the DOM, so every row's hidden position field carries
- * the new order; the server sorts by it.
+ * the new order; the server sorts by it. Collections of the same group take
+ * each other's rows.
  */
+// the row being dragged and the group of its collection, shared by all collections
+let dragged = null;
+
 export default class extends Controller {
     static targets = ['rows', 'prototype', 'position'];
-    static values = { index: Number };
+    static values = { index: Number, group: String, name: String, id: String };
 
     connect() {
         this.renumber();
@@ -32,49 +36,91 @@ export default class extends Controller {
     }
 
     dragStart(event) {
-        this.dragged = this.row(event);
-        this.dragged.classList.add('upgrade-dragging');
+        dragged = { row: this.row(event), group: this.groupValue };
+        dragged.row.classList.add('upgrade-dragging');
         event.dataTransfer.effectAllowed = 'move';
     }
 
     dragOver(event) {
-        const over = this.row(event);
-        if (!this.dragged || !over || over.parentElement !== this.rowsTarget) {
+        if (dragged?.group !== this.groupValue) {
             return;
         }
-        event.preventDefault();
-        if (over !== this.dragged) {
-            const { top, height } = over.getBoundingClientRect();
-            event.clientY < top + height / 2 ? over.before(this.dragged) : over.after(this.dragged);
+        const over = this.row(event);
+        if (over) {
+            event.preventDefault();
+            if (over !== dragged.row) {
+                const { top, height } = over.getBoundingClientRect();
+                event.clientY < top + height / 2 ? over.before(dragged.row) : over.after(dragged.row);
+            }
+        } else if (this.rowsTarget.children.length === 0) {
+            // an empty collection has no row to aim at: anywhere on its card
+            event.preventDefault();
+            this.rowsTarget.append(dragged.row);
         }
     }
 
     drop(event) {
-        event.preventDefault();
+        if (dragged) {
+            event.preventDefault();
+        }
     }
 
+    // bubbles from where the row is now, so this is the controller of its new collection
     dragEnd() {
-        if (!this.dragged) {
+        if (!dragged) {
             return;
         }
-        this.dragged.classList.remove('upgrade-dragging');
-        this.dragged.draggable = false;
-        this.dragged = null;
-        this.renumber();
+        const { row } = dragged;
+        dragged = null;
+        row.classList.remove('upgrade-dragging');
+        row.draggable = false;
+        this.adopt(row);
     }
 
     key(event) {
         const row = this.row(event);
-        if (event.key === 'ArrowUp' && row.previousElementSibling) {
-            row.previousElementSibling.before(row);
-        } else if (event.key === 'ArrowDown' && row.nextElementSibling) {
-            row.nextElementSibling.after(row);
-        } else {
+        const handle = event.currentTarget;
+        const up = event.key === 'ArrowUp';
+        if (!up && event.key !== 'ArrowDown') {
             return;
         }
+        const sibling = up ? row.previousElementSibling : row.nextElementSibling;
+        // beyond the first or last row: on to the neighboring collection of the group
+        const collection = sibling ? this : this.neighbor(up ? -1 : 1);
+        if (!collection) {
+            return;
+        }
+        if (sibling) {
+            up ? sibling.before(row) : sibling.after(row);
+        } else {
+            up ? collection.rowsTarget.append(row) : collection.rowsTarget.prepend(row);
+        }
         event.preventDefault();
+        collection.adopt(row);
+        handle.focus();
+    }
+
+    neighbor(offset) {
+        const group = [...document.querySelectorAll(`[data-form-collection-group-value="${this.groupValue}"]`)];
+        const element = group[group.indexOf(this.element) + offset];
+
+        return element && this.application.getControllerForElementAndIdentifier(element, 'form-collection');
+    }
+
+    // a row from another collection gets the field names and ids of this one
+    adopt(row) {
+        const position = row.querySelector('[data-form-collection-target="position"]');
+        if (!position.name.startsWith(`${this.nameValue}[`)) {
+            const index = this.indexValue++;
+            const name = [position.name.replace(/\[position\]$/, ''), `${this.nameValue}[${index}]`];
+            const id = [position.id.replace(/_position$/, ''), `${this.idValue}_${index}`];
+            for (const [attribute, [from, to]] of Object.entries({ name, id, for: id, 'aria-describedby': id })) {
+                row.querySelectorAll(`[${attribute}^="${from}"]`).forEach((element) => {
+                    element.setAttribute(attribute, to + element.getAttribute(attribute).slice(from.length));
+                });
+            }
+        }
         this.renumber();
-        event.currentTarget.focus();
     }
 
     row(event) {

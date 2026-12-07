@@ -32,6 +32,8 @@ final readonly class UpgradeItem
         public ?UpgradeSection $sumOf = null,
         // fingerprint of what the resolver preset for the row: a refresh tells by it whether that changed
         public ?string $preset = null,
+        /** @var list<string> not stored: the fingerprint for each package section, the row may stand in either */
+        public array $presets = [],
     ) {
     }
 
@@ -43,10 +45,14 @@ final readonly class UpgradeItem
      */
     public function withPreset(?string $notesMeaning = null): self
     {
-        $preset = substr(hash('sha256', json_encode([$this->section->value, $this->status?->value, $this->targetVersion, $this->minHours, $this->maxHours, $notesMeaning ?? $this->notes, $this->noteLevel?->value], JSON_THROW_ON_ERROR)), 0, 16);
+        // versions saved so far have the section in their fingerprint, so it is kept for both
+        $presets = array_map(
+            fn (UpgradeSection $section): string => substr(hash('sha256', json_encode([$section->value, $this->status?->value, $this->targetVersion, $this->minHours, $this->maxHours, $notesMeaning ?? $this->notes, $this->noteLevel?->value], JSON_THROW_ON_ERROR)), 0, 16),
+            [UpgradeSection::Packages, UpgradeSection::OwnPackages],
+        );
 
         return new self($this->section, $this->label, $this->package, $this->packageType, $this->installedVersion, $this->targetVersion, $this->status,
-            $this->minHours, $this->maxHours, $this->notes, $this->assignee, $this->noteLevel, $this->sumOf, $preset);
+            $this->minHours, $this->maxHours, $this->notes, $this->assignee, $this->noteLevel, $this->sumOf, $presets[0], $presets);
     }
 
     public static function sumOf(UpgradeSection $section): self

@@ -1566,10 +1566,6 @@
         <source>calculation.change.status</source>
         <target>to-do {old} → {new}</target>
       </trans-unit>
-      <trans-unit id="calculation.change.moved" resname="calculation.change.moved">
-        <source>calculation.change.moved</source>
-        <target>moved to {section}</target>
-      </trans-unit>
       <trans-unit id="calculation.change.row" resname="calculation.change.row">
         <source>calculation.change.row</source>
         <target>{label}: {changes}</target>
