@@ -1624,11 +1624,11 @@
       </trans-unit>
       <trans-unit id="settings.field.vendors" resname="settings.field.vendors">
         <source>settings.field.vendors</source>
-        <target>Agentur-Vendor auf Packagist</target>
+        <target>Agentur-Vendor</target>
       </trans-unit>
       <trans-unit id="settings.help.vendors" resname="settings.help.vendors">
         <source>settings.help.vendors</source>
-        <target>Composer-Vendor der agentureigenen Pakete, z. B. „portrino“, mehrere durch Komma getrennt. Solche Pakete stehen in Upgrade-Kalkulationen unter „Eigene Pakete“, auch wenn sie auf Packagist veröffentlicht sind: Ihr Upgrade übernimmt die Agentur.</target>
+        <target>Composer-Vendor der agentureigenen Pakete, z. B. „portrino“, mehrere durch Komma getrennt. Solche Pakete stehen in Upgrade-Kalkulationen unter „Eigene Pakete“, ob auf Packagist veröffentlicht oder nicht: Ihr Upgrade übernimmt die Agentur.</target>
       </trans-unit>
       <trans-unit id="account.2fa.enabled" resname="account.2fa.enabled">
         <source>account.2fa.enabled</source>

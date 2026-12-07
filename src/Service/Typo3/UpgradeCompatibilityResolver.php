@@ -81,8 +81,8 @@ final readonly class UpgradeCompatibilityResolver implements CompatibilityResolv
         $installed = $package->getVersion();
         $composerName = $this->versionCatalog->composerNameOf($key, $package->getComposerName());
         $versions = $this->versionCatalog->versionsOf($key, $composerName);
-        // the agency's own packages are its work to upgrade, though published like third-party ones
-        $section = [] === $versions || $settings->isAgencyPackage($composerName) ? UpgradeSection::OwnPackages : UpgradeSection::Packages;
+        // the agency's own packages are its work to upgrade, published or not
+        $section = $settings->isAgencyPackage($composerName) ? UpgradeSection::OwnPackages : UpgradeSection::Packages;
 
         [$status, $target] = match (true) {
             // neither in the TER nor on Packagist; also a package whose sync hasn't come up yet

@@ -26,7 +26,7 @@ class AgencySettings
     #[ORM\Column(nullable: true)]
     private ?float $defaultManagementPercent = null;
 
-    // the agency's own vendors on Packagist, comma-separated, e.g. "portrino"
+    // the agency's own Composer vendors, comma-separated, e.g. "portrino"
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $packagistVendors = null;
 
@@ -62,7 +62,7 @@ class AgencySettings
 
     /**
      * Whether a package is the agency's own, published or not: its Composer vendor is one of
-     * the agency's, so its upgrade is the agency's work like that of a site's own extensions.
+     * the agency's, so its upgrade is the agency's work.
      */
     public function isAgencyPackage(?string $composerName): bool
     {

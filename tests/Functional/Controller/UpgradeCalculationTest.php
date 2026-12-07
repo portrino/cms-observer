@@ -248,7 +248,7 @@ class UpgradeCalculationTest extends WebTestCase
         self::assertInputValueSame('upgrade_calculation_version[hourlyRate]', '100.00');
     }
 
-    public function testTheAgencysOwnPublishedPackagesAreCustomPackages(): void
+    public function testOnlyTheAgencysOwnPackagesAreCustomPackages(): void
     {
         $crawler = $this->client->request('GET', '/settings/planning');
         $this->client->submit($crawler->selectButton('Save')->form(['agency_settings[packagistVendors]' => 'not a vendor!']));
@@ -261,6 +261,8 @@ class UpgradeCalculationTest extends WebTestCase
         $site = $this->typo3Site();
         $this->entityManager->persist(new SitePackage($site, 'px_dbsequencer', 'DB Sequencer', '1.0.0', true, 'portrino/px_dbsequencer'));
         $this->entityManager->persist(new SitePackage($site, 'http2', 'HTTP/2', '4.1.0', true, 'b13/http2'));
+        $this->entityManager->persist(new SitePackage($site, 'acme_site', 'Site package', 'dev-main', true, 'acme/site'));
+        $this->entityManager->persist(new SitePackage($site, 'other_site', 'Site package', 'dev-main', true, 'other/site'));
         $this->entityManager->persist(new PackagistVersion('portrino/px_dbsequencer', '1.0.0', null, [13]));
         $this->entityManager->persist(new PackagistVersion('b13/http2', '4.1.0', null, [13, 14]));
         $this->entityManager->flush();
@@ -270,6 +272,8 @@ class UpgradeCalculationTest extends WebTestCase
         self::assertSelectorExists('#upgrade-own-packages input[value="portrino/px_dbsequencer"]', 'the agency upgrades it, though it is on Packagist');
         self::assertSelectorExists('#upgrade-own-packages tr:has(input[value="portrino/px_dbsequencer"]) option[value="blocker"]:checked', 'judged by its versions all the same');
         self::assertSelectorExists('#upgrade-packages input[value="b13/http2"]');
+        self::assertSelectorExists('#upgrade-own-packages input[value="acme/site"]', 'unpublished, but of an agency vendor');
+        self::assertSelectorExists('#upgrade-packages input[value="other/site"]', 'unpublished, but not of an agency vendor');
     }
 
     public function testShowsTheTimelineOfTheUpgrade(): void
@@ -329,11 +333,11 @@ class UpgradeCalculationTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/projects/'.$site->getId().'/calculations/new?target=14');
         $this->client->submit($crawler->selectButton('Save as new version')->form([
-            'upgrade_calculation_version[packages][0][maxHours]' => '3',
-            'upgrade_calculation_version[packages][0][notes]' => 'See changelog',
-            'upgrade_calculation_version[own-packages][1][status]' => 'replace', // powermail, after gone_ext; not in TER here
-            'upgrade_calculation_version[own-packages][2][maxHours]' => '5', // stays_ext
-            'upgrade_calculation_version[own-packages][2][notes]' => 'Own fork',
+            'upgrade_calculation_version[packages][1][maxHours]' => '3',
+            'upgrade_calculation_version[packages][1][notes]' => 'See changelog',
+            'upgrade_calculation_version[packages][2][status]' => 'replace', // powermail, after gone_ext and news; not in TER here
+            'upgrade_calculation_version[packages][3][maxHours]' => '5', // stays_ext
+            'upgrade_calculation_version[packages][3][notes]' => 'Own fork',
             'upgrade_calculation_version[hourlyRate]' => '100',
             'upgrade_calculation_version[managementPercent]' => '10',
             'upgrade_calculation_version[author]' => 'JD',

@@ -80,7 +80,7 @@ class UpgradeCalculationDrafterTest extends KernelTestCase
             'compatible_outdated' => [UpgradeSection::Packages, UpgradeItemStatus::Compatible, '1.2.0'],
             'dev_branch' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null],
             'no_data' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null],
-            'site_package' => [UpgradeSection::OwnPackages, UpgradeItemStatus::Manual, null],
+            'site_package' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null],
             'update' => [UpgradeSection::Packages, UpgradeItemStatus::Update, '2.0.0'],
             'update_first' => [UpgradeSection::Packages, UpgradeItemStatus::UpdateFirst, '1.1.0'],
         ], $packages);
