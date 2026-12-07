@@ -125,12 +125,13 @@ class ExtensionVersionSynchronizer
 
     private function syncMeta(string $key): void
     {
-        $meta = $this->apiClient->getExtensionMeta($key);
-        if (null === $meta) {
-            return;
-        }
-
         $existingMeta = $this->metaRepository->findOneByExtensionKey($key);
+        // a key unknown to the TER is remembered too, or it would come first in every run
+        $meta = $this->apiClient->getExtensionMeta($key) ?? [
+            'packagistUrl' => $existingMeta?->getPackagistUrl(),
+            'repositoryUrl' => $existingMeta?->getRepositoryUrl(),
+            'manualUrl' => $existingMeta?->getManualUrl(),
+        ];
         if (null !== $existingMeta) {
             $existingMeta->update($meta['packagistUrl'], $meta['repositoryUrl'], $meta['manualUrl']);
 

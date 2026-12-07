@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Service\Typo3;
 use App\Entity\CmsType;
 use App\Entity\Site;
 use App\Entity\SitePackage;
+use App\Entity\Typo3\TerExtensionMeta;
 use App\Repository\SitePackageRepository;
 use App\Repository\Typo3\TerExtensionMetaRepository;
 use App\Repository\Typo3\TerExtensionVersionRepository;
@@ -64,6 +65,38 @@ class ExtensionVersionSynchronizerTest extends TestCase
         foreach ($neverSyncedKeys as $key) {
             self::assertContains($key, $processedKeys, sprintf('Never-synced key "%s" should have been processed this run.', $key));
         }
+    }
+
+    // Regression: keys unknown to the TER left no trace, so 20 of them came first every run
+    // and no other extension was ever synced again.
+    public function testKeysUnknownToTheTerAreRememberedAsLookedUp(): void
+    {
+        $site = new Site('Example', CmsType::Typo3, 'https://example.test', 'token-hash');
+        $sitePackageRepository = self::createStub(SitePackageRepository::class);
+        $sitePackageRepository->method('findByPackageType')->willReturn([
+            new SitePackage($site, 'local_ext', 'Local', '1.0.0', true),
+            new SitePackage($site, 'gone_ext', 'Gone', '1.0.0', true),
+        ]);
+        $gone = new TerExtensionMeta('gone_ext', 'https://packagist.org/packages/vendor/gone', null, null);
+        $fetchedAt = $gone->getFetchedAt();
+        $metaRepository = self::createStub(TerExtensionMetaRepository::class);
+        $metaRepository->method('findAllExtensionKeys')->willReturn(['gone_ext']);
+        $metaRepository->method('findOneByExtensionKey')->willReturnCallback(static fn (string $key): ?TerExtensionMeta => 'gone_ext' === $key ? $gone : null);
+        $apiClient = self::createStub(TerExtensionApiClient::class);
+        $apiClient->method('getExtensionMeta')->willReturn(null);
+        $persisted = [];
+        $entityManager = self::createStub(EntityManagerInterface::class);
+        $entityManager->method('persist')->willReturnCallback(static function (object $entity) use (&$persisted): void {
+            $persisted[] = $entity;
+        });
+
+        new ExtensionVersionSynchronizer($apiClient, $sitePackageRepository, self::createStub(TerExtensionVersionRepository::class), $metaRepository, $entityManager)->sync();
+
+        self::assertCount(1, $persisted);
+        self::assertInstanceOf(TerExtensionMeta::class, $persisted[0]);
+        self::assertSame('local_ext', $persisted[0]->getExtensionKey());
+        self::assertGreaterThan($fetchedAt, $gone->getFetchedAt(), 'queues up behind the others again');
+        self::assertSame('https://packagist.org/packages/vendor/gone', $gone->getPackagistUrl());
     }
 
     public function testBranchesAreNotLookedUp(): void

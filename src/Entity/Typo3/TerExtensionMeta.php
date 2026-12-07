@@ -12,7 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
  * links) - fetched via TerExtensionApiClient::getExtensionMeta() alongside
  * the version history in Typo3\ExtensionVersionSynchronizer, since it lives
  * on the same per-key TER endpoint. One row per extension key, unlike
- * Typo3\TerExtensionVersion which has one row per (key, version).
+ * Typo3\TerExtensionVersion which has one row per (key, version). A key unknown
+ * to TER has a row without links, so the sync knows it was looked up.
  */
 #[ORM\Entity(repositoryClass: TerExtensionMetaRepository::class)]
 #[ORM\Table(name: 'typo3_ter_extension_meta')]
