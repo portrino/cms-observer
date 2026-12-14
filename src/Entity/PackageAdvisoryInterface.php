@@ -21,4 +21,7 @@ interface PackageAdvisoryInterface
 
     /** A higher rank is worse, 0 for an unknown severity */
     public function getSeverityRank(): int;
+
+    /** When the Observer first stored it: whether a site was already told about it */
+    public function getCreatedAt(): \DateTimeImmutable;
 }

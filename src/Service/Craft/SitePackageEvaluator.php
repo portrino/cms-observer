@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Service\Craft;
 
+use App\Entity\Craft\Advisory;
 use App\Entity\SitePackage;
 use App\Repository\Craft\AdvisoryRepository;
 use App\Service\PackageUpdate;
 use App\Service\SecurityNotifier;
+use App\Utility\AdvisoryUtility;
 use App\Utility\ComposerUtility;
-use App\Utility\Craft\AdvisoryUtility;
+use App\Utility\Craft\AdvisoryUtility as CraftAdvisoryUtility;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -34,7 +36,8 @@ class SitePackageEvaluator
         $composerName = $package->getComposerName();
         $wasInsecure = $package->isInsecure();
 
-        $advisory = null !== $composerName ? AdvisoryUtility::mostSevere($this->advisoryRepository->findByPackageName($composerName), $package->getVersion()) : null;
+        $advisories = $this->advisories($package);
+        $advisory = $advisories[0] ?? null;
         $insecure = null !== $composerName && ComposerUtility::canRate($package->getVersion()) && $this->areAdvisoriesSynced() ? null !== $advisory : null;
 
         $package->setVersionStatus($insecure, null, null);
@@ -43,17 +46,32 @@ class SitePackageEvaluator
             ? $this->updateResolver->forPlugin($composerName, $package->getVersion(), $package->getSite()->getCurrentCoreVersion())
             : new PackageUpdate());
 
-        if (null !== $advisory && true !== $wasInsecure) {
+        $report = AdvisoryUtility::toReport($advisories, true === $wasInsecure, $package->getNewestAdvisoryAt())[0] ?? null;
+        $package->setNewestAdvisoryAt(AdvisoryUtility::newestReportedAt($advisories, $package->getNewestAdvisoryAt()));
+
+        if (null !== $report) {
             $this->securityNotifier->addFinding(
                 $package->getSite(),
                 new TranslatableMessage('event.subject.plugin', ['name' => $package->getName(), 'version' => $package->getVersion()]),
                 new TranslatableMessage('event.detail.advisory', [
-                    'id' => $advisory->getCve() ?? $advisory->getAdvisoryId(),
-                    'severity' => $advisory->getSeverity() ?? 'unknown',
-                    'url' => $advisory->getLink(),
+                    'id' => $report->getCve() ?? $report->getAdvisoryId(),
+                    'severity' => $report->getSeverity() ?? 'unknown',
+                    'url' => $report->getLink(),
                 ]),
             );
         }
+    }
+
+    /**
+     * The advisories that affect the package's version, most severe first.
+     *
+     * @return list<Advisory>
+     */
+    public function advisories(SitePackage $package): array
+    {
+        $composerName = $package->getComposerName();
+
+        return null !== $composerName ? CraftAdvisoryUtility::affecting($this->advisoryRepository->findByPackageName($composerName), $package->getVersion()) : [];
     }
 
     /**

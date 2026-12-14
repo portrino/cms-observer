@@ -59,6 +59,10 @@ class SitePackage
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?CraftAdvisory $matchedCraftAdvisory = null;
 
+    // creation time of the newest advisory the site was told about: a newer one gets mailed
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $newestAdvisoryAt = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
@@ -163,6 +167,16 @@ class SitePackage
     }
 
     /** The most severe advisory that affects the version, whichever CMS the package belongs to */
+    public function getNewestAdvisoryAt(): ?\DateTimeImmutable
+    {
+        return $this->newestAdvisoryAt;
+    }
+
+    public function setNewestAdvisoryAt(?\DateTimeImmutable $newestAdvisoryAt): void
+    {
+        $this->newestAdvisoryAt = $newestAdvisoryAt;
+    }
+
     public function getMatchedAdvisory(): ?PackageAdvisoryInterface
     {
         return $this->matchedTypo3Advisory ?? $this->matchedWordpressVulnerability ?? $this->matchedCraftAdvisory;

@@ -25,6 +25,9 @@ class CoreAdvisory implements PackageAdvisoryInterface
     private ?int $id = null;
 
     #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
     /**
@@ -48,7 +51,7 @@ class CoreAdvisory implements PackageAdvisoryInterface
         #[ORM\Column(type: 'json')]
         private array $packageNames,
     ) {
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->createdAt = $this->updatedAt = new \DateTimeImmutable();
     }
 
     /**
@@ -98,6 +101,11 @@ class CoreAdvisory implements PackageAdvisoryInterface
     public function getSeverityRank(): int
     {
         return SeverityUtility::rank($this->severity);
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
     }
 
     /**

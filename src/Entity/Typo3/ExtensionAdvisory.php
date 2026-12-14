@@ -77,6 +77,12 @@ class ExtensionAdvisory implements PackageAdvisoryInterface
         return SeverityUtility::rank($this->severity);
     }
 
+    // set once: the synchronizer never changes a stored advisory
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
     public function getUrl(): string
     {
         return $this->url;

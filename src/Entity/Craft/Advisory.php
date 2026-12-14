@@ -24,6 +24,9 @@ class Advisory implements PackageAdvisoryInterface
     private ?int $id = null;
 
     #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
     public function __construct(
@@ -44,7 +47,7 @@ class Advisory implements PackageAdvisoryInterface
         #[ORM\Column(length: 16, nullable: true)]
         private ?string $severity = null,
     ) {
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->createdAt = $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function update(string $title, string $link, string $affectedVersions, ?string $cve, ?string $severity): void
@@ -95,5 +98,10 @@ class Advisory implements PackageAdvisoryInterface
     public function getSeverityRank(): int
     {
         return SeverityUtility::rank($this->severity);
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
     }
 }

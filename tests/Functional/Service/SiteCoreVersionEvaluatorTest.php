@@ -87,6 +87,34 @@ class SiteCoreVersionEvaluatorTest extends KernelTestCase
         ], $details, 'the most severe advisory first, else the support end, WordPress tells no reason');
     }
 
+    public function testAnInsecureCoreIsMailedAgainForEachNewAdvisoryOnly(): void
+    {
+        self::bootKernel();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $evaluator = static::getContainer()->get(SiteCoreVersionEvaluator::class);
+        $entityManager->persist(new CraftCoreRelease('5.1.0', '5.2.0', true, null));
+        $entityManager->persist(new CraftAdvisory('PKSA-critical', 'craftcms/cms', 'RCE', 'https://example.test/rce', '<5.2.0', 'CVE-2099-0001', 'critical'));
+        $site = $this->site(CmsType::Craft, '5.1.0');
+        $entityManager->persist($site);
+        $entityManager->flush();
+        $details = static fn (): array => array_map(static fn (SiteEvent $event): ?string => $event->getDetail(), $entityManager->getRepository(SiteEvent::class)->findBy(['site' => $site], ['id' => 'ASC']));
+
+        $evaluator->evaluate($site);
+        $entityManager->flush();
+        $evaluator->evaluate($site);
+        $entityManager->flush();
+        self::assertSame(['Matches CVE-2099-0001 (critical): https://example.test/rce'], $details(), 'nothing new, no second mail');
+
+        $entityManager->persist(new CraftAdvisory('PKSA-low', 'craftcms/cms', 'Low one', 'https://example.test/low', '<5.2.0', null, 'low'));
+        $entityManager->flush();
+        $evaluator->evaluate($site);
+        $entityManager->flush();
+        self::assertSame([
+            'Matches CVE-2099-0001 (critical): https://example.test/rce',
+            'Matches Low one (low): https://example.test/low',
+        ], $details(), 'a new advisory is mailed whatever its severity, and only the new one');
+    }
+
     /**
      * @return array{Site, Site, Site} a TYPO3 13.4.20, a WordPress 6.8.1 and a TYPO3 site without report
      */
