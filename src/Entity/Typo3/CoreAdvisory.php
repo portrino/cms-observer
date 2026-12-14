@@ -68,6 +68,11 @@ class CoreAdvisory implements PackageAdvisoryInterface
         $this->updatedAt = new \DateTimeImmutable();
     }
 
+    public function rekey(string $advisoryKey): void
+    {
+        $this->advisoryKey = $advisoryKey;
+    }
+
     public function getAdvisoryKey(): string
     {
         return $this->advisoryKey;

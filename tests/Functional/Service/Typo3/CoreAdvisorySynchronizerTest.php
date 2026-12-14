@@ -63,6 +63,25 @@ class CoreAdvisorySynchronizerTest extends KernelTestCase
         self::assertSame(['TYPO3-CORE-SA-2026-027'], $keys);
     }
 
+    public function testAnAdvisoryListedUnderItsBulletinLaterKeepsWhenItWasFirstStored(): void
+    {
+        $synchronizer = $this->synchronizer();
+        $this->advisories = ['typo3/cms-install' => [self::advisory('PKSA-3', 'TYPO3 Installer misses authentication', 'https://github.com/advisories/GHSA-install', '>=12.0.0,<12.4.52', 'CVE-2026-119623', 'critical')]];
+        $synchronizer->sync();
+        $repository = static::getContainer()->get(CoreAdvisoryRepository::class);
+        $first = $repository->findOneBy(['advisoryKey' => 'CVE-2026-119623']);
+        self::assertInstanceOf(CoreAdvisory::class, $first);
+        $createdAt = $first->getCreatedAt();
+
+        // a copy naming the bulletin next to the CVE turns up
+        $this->advisories['typo3/cms-core'] = [self::advisory('PKSA-1', 'TYPO3-CORE-SA-2026-027: Missing Authentication in Installer', 'https://news.typo3.com/security/advisory/typo3-core-sa-2026-027', '>=14.0.0,<14.3.12', 'CVE-2026-119623', 'high')];
+        $synchronizer->sync();
+
+        self::assertSame([$first], $repository->findAll(), 'the same advisory, not a new one');
+        self::assertSame('TYPO3-CORE-SA-2026-027', $first->getAdvisoryKey());
+        self::assertEquals($createdAt, $first->getCreatedAt(), 'so its sites are not mailed again');
+    }
+
     public function testAReleaseAnAdvisoryAffectsIsInsecure(): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
