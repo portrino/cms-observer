@@ -7,7 +7,7 @@ synced at least once, the matching status stays "unknown" (gray), never
 
 | What | Source | Insecure when | Outdated when |
 |---|---|---|---|
-| TYPO3 core | [get.typo3.org](https://get.typo3.org/) | the version is no longer maintained or a newer security release exists | a newer release exists |
+| TYPO3 core | [get.typo3.org](https://get.typo3.org/) and the [Packagist](https://packagist.org/) security advisories of `typo3/cms` and `typo3/cms-*` | the version is no longer maintained, a newer security release exists or an advisory affects it | a newer release exists |
 | TYPO3 extensions | [TER](https://extensions.typo3.org/), [Packagist](https://packagist.org/) (by the Composer name) and the [TYPO3 security advisories](https://typo3.org/help/security-advisories) | the TER marks the exact version insecure or an advisory affects it | the TER or Packagist has a newer version that runs on the site's TYPO3 |
 | WordPress core | [wordpress.org](https://wordpress.org/download/releases/) | wordpress.org marks the version insecure | a newer release exists |
 | WordPress plugins | [Wordfence Intelligence](https://www.wordfence.com/threat-intel/) and [wordpress.org](https://wordpress.org/plugins/) | a Wordfence vulnerability affects the version | wordpress.org has a newer version |
@@ -54,9 +54,10 @@ of public maintenance on get.typo3.org, also for public releases of a major
 in ELTS; Craft CMS: endoflife.date). wordpress.org only marks a version
 insecure, without a reason. The TYPO3 core advisories come from Packagist,
 for `typo3/cms` and every `typo3/cms-*` package, merged by bulletin id or
-CVE. They only explain the rating, which still comes from get.typo3.org, and
-may concern a system extension the site doesn't use: the client doesn't
-report system extensions.
+CVE. A security release of get.typo3.org only flags the earlier patch
+releases of its own line, so the advisories also catch e.g. the sprint
+releases before an LTS. They may concern a system extension the site
+doesn't use: the client doesn't report system extensions.
 
 The **Packages** page lists every package across all projects, with the
 version each project runs and its update and security status, e.g. to find

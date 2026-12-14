@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Service\Typo3;
 
 use App\Entity\Typo3\CoreAdvisory;
+use App\Entity\Typo3\CoreRelease;
+use App\Entity\Typo3\ReleaseType;
 use App\Repository\Typo3\CoreAdvisoryRepository;
+use App\Repository\Typo3\CoreReleaseRepository;
 use App\Service\PackagistApiClient;
 use App\Service\Typo3\CoreAdvisorySynchronizer;
 use Doctrine\ORM\EntityManagerInterface;
@@ -60,6 +63,27 @@ class CoreAdvisorySynchronizerTest extends KernelTestCase
         self::assertSame(['TYPO3-CORE-SA-2026-027'], $keys);
     }
 
+    public function testAReleaseAnAdvisoryAffectsIsInsecure(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        // a sprint release: no security release of get.typo3.org flags it, as those only flag their own line
+        $entityManager->persist($sprint = new CoreRelease('98.2.0', new \DateTimeImmutable('2026-06-01'), ReleaseType::Regular, '98.2.0', true, false, new \DateTimeImmutable('2099-01-01')));
+        $entityManager->persist($fixed = new CoreRelease('98.4.2', new \DateTimeImmutable('2026-11-17'), ReleaseType::Security, '98.4.2', true, false, new \DateTimeImmutable('2099-01-01')));
+        $entityManager->flush();
+        $synchronizer = $this->synchronizer();
+
+        $this->advisories = ['typo3/cms-core' => [self::advisory('PKSA-5', 'TYPO3-CORE-SA-2098-001: Open Redirection', 'https://news.typo3.com/security/advisory/typo3-core-sa-2098-001', '>=98.0.0,<98.4.2', 'CVE-2098-1', 'medium')]];
+        $synchronizer->sync();
+
+        self::assertTrue($sprint->isInsecure());
+        self::assertFalse($fixed->isInsecure());
+
+        // withdrawn: get.typo3.org alone decides again
+        $this->advisories = [];
+        $synchronizer->sync();
+        self::assertFalse($sprint->isInsecure());
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -81,6 +105,6 @@ class CoreAdvisorySynchronizerTest extends KernelTestCase
             return new JsonMockResponse(['advisories' => $this->advisories]);
         });
 
-        return new CoreAdvisorySynchronizer(new PackagistApiClient($http, 'https://observer.test', ''), $container->get(CoreAdvisoryRepository::class), $container->get(EntityManagerInterface::class));
+        return new CoreAdvisorySynchronizer(new PackagistApiClient($http, 'https://observer.test', ''), $container->get(CoreAdvisoryRepository::class), $container->get(CoreReleaseRepository::class), $container->get(EntityManagerInterface::class));
     }
 }

@@ -171,7 +171,7 @@ class SiteCoreVersionEvaluator
 
         return match ($site->getType()) {
             CmsType::Craft => CraftAdvisoryUtility::affecting($this->craftAdvisoryRepository->findByPackageName(CraftAdvisorySynchronizer::CORE_PACKAGE), $version),
-            // get.typo3.org rates TYPO3, and Packagist's ranges are sometimes wider: no reason without the finding
+            // only once the site is rated, so the reason never contradicts the badge
             CmsType::Typo3 => true === $site->isCoreInsecure() ? $this->typo3Advisories($version) : [],
             CmsType::WordPress => [],
         };

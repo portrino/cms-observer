@@ -6,13 +6,15 @@ namespace App\Service\Typo3;
 
 use App\Entity\Typo3\CoreAdvisory;
 use App\Repository\Typo3\CoreAdvisoryRepository;
+use App\Repository\Typo3\CoreReleaseRepository;
 use App\Service\PackagistApiClient;
+use App\Utility\ComposerUtility;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Syncs the Packagist security advisories of the TYPO3 core: of typo3/cms and every typo3/cms-*
- * package, as an advisory may concern any system extension. They only say why a core version is
- * insecure; the rating itself comes from get.typo3.org (CoreReleaseSynchronizer).
+ * package, as an advisory may concern any system extension. A release they affect is insecure,
+ * in addition to what get.typo3.org says (CoreReleaseSynchronizer).
  */
 class CoreAdvisorySynchronizer
 {
@@ -21,6 +23,7 @@ class CoreAdvisorySynchronizer
     public function __construct(
         private readonly PackagistApiClient $apiClient,
         private readonly CoreAdvisoryRepository $repository,
+        private readonly CoreReleaseRepository $releaseRepository,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -52,9 +55,22 @@ class CoreAdvisorySynchronizer
         foreach ($known as $withdrawn) {
             $this->entityManager->remove($withdrawn);
         }
+        $this->rateReleases(array_unique(array_column($merged, 'affectedVersions')));
         $this->entityManager->flush();
 
         return count($merged);
+    }
+
+    /**
+     * @param array<string> $affectedVersions the ranges of every advisory
+     */
+    private function rateReleases(array $affectedVersions): void
+    {
+        foreach ($this->releaseRepository->findAll() as $release) {
+            // unknown is not affected, e.g. a range Composer can't parse
+            $affected = array_any($affectedVersions, static fn (string $range): bool => ComposerUtility::satisfies($release->getVersion(), $range) ?? false);
+            $release->setAffectedByAdvisory($affected);
+        }
     }
 
     /**

@@ -20,6 +20,11 @@ class CoreRelease implements CoreReleaseInterface
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
+    // a Packagist advisory affects it (CoreAdvisorySynchronizer), e.g. a sprint release that no
+    // security release of get.typo3.org flags, as those only flag the patch releases of their line
+    #[ORM\Column(options: ['default' => false])]
+    private bool $affectedByAdvisory = false;
+
     public function __construct(
         #[ORM\Column(length: 32, unique: true)]
         private string $version,
@@ -130,7 +135,12 @@ class CoreRelease implements CoreReleaseInterface
 
     public function isInsecure(): bool
     {
-        return $this->insecure;
+        return $this->insecure || $this->affectedByAdvisory;
+    }
+
+    public function setAffectedByAdvisory(bool $affectedByAdvisory): void
+    {
+        $this->affectedByAdvisory = $affectedByAdvisory;
     }
 
     public function getUpdatedAt(): \DateTimeImmutable
