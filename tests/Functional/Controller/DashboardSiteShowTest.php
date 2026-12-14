@@ -14,6 +14,7 @@ use App\Entity\PackageType;
 use App\Entity\Site;
 use App\Entity\SitePackage;
 use App\Entity\SiteReport;
+use App\Entity\Typo3\CoreAdvisory as Typo3CoreAdvisory;
 use App\Entity\Typo3\CoreRelease as Typo3CoreRelease;
 use App\Entity\Typo3\PackagistVersion;
 use App\Entity\Typo3\ReleaseType;
@@ -116,6 +117,36 @@ class DashboardSiteShowTest extends WebTestCase
         self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'SQL injection via GraphQL arguments');
         self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'known vulnerability, severity critical.');
         self::assertSelectorTextNotContains('#coreAccordionBody', 'Fixed long ago');
+    }
+
+    public function testTheCoreSectionNamesTheAdvisoriesOfTheTypo3Version(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on']);
+        $client->loginUser($this->createUser('site-typo3-core@example.test', 'Site TYPO3 Core', 'password'));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $site = new Site('TYPO3 Core Site', CmsType::Typo3, 'https://typo3-core.test', 'hash-typo3-core');
+        $site->recordReport('14.3.11', '8.3.0', '10.11.0');
+        $site->setCoreStatus(true, true, '14.3.12');
+        $entityManager->persist($site);
+        // the same version rated secure by get.typo3.org: no reason that contradicts the badge
+        $secure = new Site('TYPO3 Core Secure Site', CmsType::Typo3, 'https://typo3-core-secure.test', 'hash-typo3-core-secure');
+        $secure->recordReport('14.3.11', '8.3.0', '10.11.0');
+        $secure->setCoreStatus(false, true, '14.3.12');
+        $entityManager->persist($secure);
+        $entityManager->persist(new Typo3CoreAdvisory('CVE-2026-119623', 'TYPO3-CORE-SA-2026-027: Missing Authentication in Installer', 'https://news.typo3.com/security/advisory/typo3-core-sa-2026-027', '>=14.0.0,<14.3.12', 'CVE-2026-119623', 'critical', ['typo3/cms', 'typo3/cms-install']));
+        $entityManager->persist(new Typo3CoreAdvisory('CVE-2026-1', 'TYPO3-CORE-SA-2026-001: Fixed long ago', 'https://news.typo3.com/security/advisory/typo3-core-sa-2026-001', '>=14.0.0,<14.1.0', 'CVE-2026-1', 'high', ['typo3/cms-core']));
+        $entityManager->flush();
+
+        $client->request('GET', '/projects/'.$site->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#coreAccordionBody .alert-danger a[href="https://news.typo3.com/security/advisory/typo3-core-sa-2026-027"]');
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'known vulnerability, severity critical (CVE-2026-119623). Concerns typo3/cms-install.');
+        self::assertSelectorTextNotContains('#coreAccordionBody', 'Fixed long ago');
+
+        $client->request('GET', '/projects/'.$secure->getId());
+        self::assertSelectorNotExists('#coreAccordionBody .alert-danger');
     }
 
     public function testTheCoreSectionNamesTheSupportEnd(): void

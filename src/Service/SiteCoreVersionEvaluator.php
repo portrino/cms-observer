@@ -8,14 +8,17 @@ use App\Entity\CmsType;
 use App\Entity\CoreReleaseInterface;
 use App\Entity\Craft\Advisory as CraftAdvisory;
 use App\Entity\Site;
+use App\Entity\Typo3\CoreAdvisory as Typo3CoreAdvisory;
 use App\Entity\Typo3\CoreRelease as Typo3CoreRelease;
 use App\Repository\AbstractCoreReleaseRepository;
 use App\Repository\Craft\AdvisoryRepository as CraftAdvisoryRepository;
 use App\Repository\Craft\CoreReleaseRepository as CraftCoreReleaseRepository;
 use App\Repository\EndOfLifeReleaseRepository;
+use App\Repository\Typo3\CoreAdvisoryRepository as Typo3CoreAdvisoryRepository;
 use App\Repository\Typo3\CoreReleaseRepository as Typo3CoreReleaseRepository;
 use App\Repository\Wordpress\CoreReleaseRepository as WordpressCoreReleaseRepository;
 use App\Service\Craft\AdvisorySynchronizer as CraftAdvisorySynchronizer;
+use App\Utility\ComposerUtility;
 use App\Utility\Craft\AdvisoryUtility as CraftAdvisoryUtility;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -33,6 +36,7 @@ class SiteCoreVersionEvaluator
         private readonly WordpressCoreReleaseRepository $wordpressReleaseRepository,
         private readonly CraftCoreReleaseRepository $craftReleaseRepository,
         private readonly CraftAdvisoryRepository $craftAdvisoryRepository,
+        private readonly Typo3CoreAdvisoryRepository $typo3AdvisoryRepository,
         private readonly EndOfLifeReleaseRepository $endOfLifeReleaseRepository,
         private readonly SecurityNotifier $securityNotifier,
     ) {
@@ -156,7 +160,7 @@ class SiteCoreVersionEvaluator
     /**
      * The known vulnerabilities of the site's core version, most severe first: why it is insecure.
      *
-     * @return list<CraftAdvisory>
+     * @return list<CraftAdvisory|Typo3CoreAdvisory>
      */
     public function advisories(Site $site): array
     {
@@ -167,8 +171,22 @@ class SiteCoreVersionEvaluator
 
         return match ($site->getType()) {
             CmsType::Craft => CraftAdvisoryUtility::affecting($this->craftAdvisoryRepository->findByPackageName(CraftAdvisorySynchronizer::CORE_PACKAGE), $version),
-            CmsType::Typo3, CmsType::WordPress => [],
+            // get.typo3.org rates TYPO3, and Packagist's ranges are sometimes wider: no reason without the finding
+            CmsType::Typo3 => true === $site->isCoreInsecure() ? $this->typo3Advisories($version) : [],
+            CmsType::WordPress => [],
         };
+    }
+
+    /**
+     * @return list<Typo3CoreAdvisory> most severe first
+     */
+    private function typo3Advisories(string $version): array
+    {
+        // unknown is not affected, e.g. a version Composer can't parse
+        $matches = array_values(array_filter($this->typo3AdvisoryRepository->findAll(), static fn (Typo3CoreAdvisory $advisory): bool => ComposerUtility::satisfies($version, $advisory->getAffectedVersions()) ?? false));
+        usort($matches, static fn (Typo3CoreAdvisory $a, Typo3CoreAdvisory $b): int => $b->getSeverityRank() <=> $a->getSeverityRank());
+
+        return $matches;
     }
 
     /**

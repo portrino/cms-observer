@@ -49,10 +49,14 @@ When the core, PHP, database or application context is fine again, the
 history records that too, without a mail.
 
 The core section of a project says why its version is insecure: the
-advisories that affect it (Craft CMS), or the end of its major's support
-(TYPO3: the end of public maintenance on get.typo3.org, also for public
-releases of a major in ELTS; Craft CMS: endoflife.date). wordpress.org only
-marks a version insecure, without a reason.
+advisories that affect it, or the end of its major's support (TYPO3: the end
+of public maintenance on get.typo3.org, also for public releases of a major
+in ELTS; Craft CMS: endoflife.date). wordpress.org only marks a version
+insecure, without a reason. The TYPO3 core advisories come from Packagist,
+for `typo3/cms` and every `typo3/cms-*` package, merged by bulletin id or
+CVE. They only explain the rating, which still comes from get.typo3.org, and
+may concern a system extension the site doesn't use: the client doesn't
+report system extensions.
 
 The **Packages** page lists every package across all projects, with the
 version each project runs and its update and security status, e.g. to find

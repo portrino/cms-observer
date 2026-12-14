@@ -27,6 +27,7 @@ class DemoSeedCommand extends Command
     private const array SYNCS = [
         'app:sync-endoflife-releases',
         'app:typo3:sync-core-releases',
+        'app:typo3:sync-core-advisories',
         'app:typo3:sync-extension-advisories',
         'app:typo3:sync-extension-versions',
         'app:typo3:sync-packagist-versions',

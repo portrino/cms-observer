@@ -258,6 +258,10 @@
         <source>project.show_newer_core</source>
         <target>Neuere Cores zeigen</target>
       </trans-unit>
+      <trans-unit id="project.core_advisory_packages" resname="project.core_advisory_packages">
+        <source>project.core_advisory_packages</source>
+        <target>Betrifft {packages}.</target>
+      </trans-unit>
       <trans-unit id="project.core_end_of_life" resname="project.core_end_of_life">
         <source>project.core_end_of_life</source>
         <target>Supportende erreicht, keine öffentlichen Sicherheitsupdates mehr.</target>

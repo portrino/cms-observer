@@ -33,6 +33,7 @@ syncs. Each can also be run by hand, e.g. right after the installation:
 | Command | Schedule | Fetches |
 |---|---|---|
 | `app:typo3:sync-core-releases` | every 6 hours | TYPO3 releases and their security/support status |
+| `app:typo3:sync-core-advisories` | hourly | Packagist security advisories of the TYPO3 core and its system extensions, shown as the reason of an insecure core |
 | `app:typo3:sync-extension-advisories` | hourly | TYPO3 extension security advisories |
 | `app:typo3:sync-extension-versions` | every 15 minutes | TER versions of the reported extensions, 20 per run |
 | `app:typo3:sync-packagist-versions` | every 6 hours | Packagist versions of the reported TYPO3 packages |
