@@ -874,6 +874,18 @@
         <source>event.detail.core_insecure</source>
         <target>Die Core-Version ist jetzt unsicher (nicht mehr gepflegt oder durch ein Security-Release abgelöst).</target>
       </trans-unit>
+      <trans-unit id="event.detail.core_advisory" resname="event.detail.core_advisory">
+        <source>event.detail.core_advisory</source>
+        <target>Entspricht {id} ({severity, select, unknown {Schweregrad unbekannt} other {{severity}}}){more, plural, =0 {} one { und einem weiteren Advisory} other { und # weiteren Advisories}}: {url}</target>
+      </trans-unit>
+      <trans-unit id="event.detail.core_end_of_life" resname="event.detail.core_end_of_life">
+        <source>event.detail.core_end_of_life</source>
+        <target>{cms} {major}: Supportende erreicht, keine öffentlichen Sicherheitsupdates mehr.</target>
+      </trans-unit>
+      <trans-unit id="event.detail.core_end_of_life_since" resname="event.detail.core_end_of_life_since">
+        <source>event.detail.core_end_of_life_since</source>
+        <target>{cms} {major}: Supportende seit {since, date, medium}, keine öffentlichen Sicherheitsupdates mehr.</target>
+      </trans-unit>
       <trans-unit id="event.detail.core_secure" resname="event.detail.core_secure">
         <source>event.detail.core_secure</source>
         <target>Die Core-Version ist wieder sicher.</target>

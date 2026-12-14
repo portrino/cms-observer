@@ -70,7 +70,7 @@ class SiteCoreVersionEvaluator
             $this->securityNotifier->addFinding(
                 $site,
                 new TranslatableMessage('event.subject.core', ['cms' => $site->getType()->label(), 'version' => $version]),
-                new TranslatableMessage('event.detail.core_insecure'),
+                $this->insecureDetail($site, $release),
             );
         } elseif (!$release->isInsecure() && true === $wasInsecure) {
             $this->securityNotifier->recordResolved($site, new TranslatableMessage('event.subject.core', ['cms' => $site->getType()->label(), 'version' => $version]), new TranslatableMessage('event.detail.core_secure'));
@@ -200,7 +200,16 @@ class SiteCoreVersionEvaluator
     {
         $version = $site->getCurrentCoreVersion();
         $release = null !== $version ? $this->releaseRepository($site->getType())->findOneByVersion($version) : null;
-        if (null === $release || !$release->isInsecure()) {
+
+        return null !== $release ? $this->releaseEndOfLife($site, $release) : null;
+    }
+
+    /**
+     * @return array{major: int, since: ?\DateTimeImmutable, url: ?string}|null
+     */
+    private function releaseEndOfLife(Site $site, CoreReleaseInterface $release): ?array
+    {
+        if (!$release->isInsecure()) {
             return null;
         }
 
@@ -208,6 +217,33 @@ class SiteCoreVersionEvaluator
             $release instanceof Typo3CoreRelease => $this->typo3EndOfLife($release),
             CmsType::Craft === $site->getType() => $this->craftEndOfLife($release),
             default => null,
+        };
+    }
+
+    /**
+     * Why the core version became insecure, the same reason the project page shows: its most
+     * severe advisory, else the support end of its major.
+     */
+    private function insecureDetail(Site $site, CoreReleaseInterface $release): TranslatableMessage
+    {
+        $advisories = $this->advisories($site);
+        if ([] !== $advisories) {
+            return new TranslatableMessage('event.detail.core_advisory', [
+                'id' => $advisories[0]->getCve() ?? $advisories[0]->getTitle(),
+                'severity' => $advisories[0]->getSeverity() ?? 'unknown',
+                'url' => $advisories[0]->getLink(),
+                'more' => count($advisories) - 1,
+            ]);
+        }
+
+        $endOfLife = $this->releaseEndOfLife($site, $release);
+        $parameters = ['cms' => $site->getType()->label(), 'major' => $endOfLife['major'] ?? 0];
+
+        return match (true) {
+            null === $endOfLife => new TranslatableMessage('event.detail.core_insecure'),
+            null === $endOfLife['since'] => new TranslatableMessage('event.detail.core_end_of_life', $parameters),
+            // a timestamp, as the history stores only scalar parameters
+            default => new TranslatableMessage('event.detail.core_end_of_life_since', $parameters + ['since' => $endOfLife['since']->getTimestamp()]),
         };
     }
 

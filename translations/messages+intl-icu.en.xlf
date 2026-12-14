@@ -874,6 +874,18 @@
         <source>event.detail.core_insecure</source>
         <target>Core version is now insecure (unmaintained or superseded by a security release).</target>
       </trans-unit>
+      <trans-unit id="event.detail.core_advisory" resname="event.detail.core_advisory">
+        <source>event.detail.core_advisory</source>
+        <target>Matches {id} ({severity, select, unknown {unknown severity} other {{severity}}}){more, plural, =0 {} one { and one more advisory} other { and # more advisories}}: {url}</target>
+      </trans-unit>
+      <trans-unit id="event.detail.core_end_of_life" resname="event.detail.core_end_of_life">
+        <source>event.detail.core_end_of_life</source>
+        <target>{cms} {major}: end of life reached, no more public security releases.</target>
+      </trans-unit>
+      <trans-unit id="event.detail.core_end_of_life_since" resname="event.detail.core_end_of_life_since">
+        <source>event.detail.core_end_of_life_since</source>
+        <target>{cms} {major}: end of life since {since, date, medium}, no more public security releases.</target>
+      </trans-unit>
       <trans-unit id="event.detail.core_secure" resname="event.detail.core_secure">
         <source>event.detail.core_secure</source>
         <target>Core version is secure again.</target>
