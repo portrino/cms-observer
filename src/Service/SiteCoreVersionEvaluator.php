@@ -8,9 +8,11 @@ use App\Entity\CmsType;
 use App\Entity\CoreReleaseInterface;
 use App\Entity\Craft\Advisory as CraftAdvisory;
 use App\Entity\Site;
+use App\Entity\Typo3\CoreRelease as Typo3CoreRelease;
 use App\Repository\AbstractCoreReleaseRepository;
 use App\Repository\Craft\AdvisoryRepository as CraftAdvisoryRepository;
 use App\Repository\Craft\CoreReleaseRepository as CraftCoreReleaseRepository;
+use App\Repository\EndOfLifeReleaseRepository;
 use App\Repository\Typo3\CoreReleaseRepository as Typo3CoreReleaseRepository;
 use App\Repository\Wordpress\CoreReleaseRepository as WordpressCoreReleaseRepository;
 use App\Service\Craft\AdvisorySynchronizer as CraftAdvisorySynchronizer;
@@ -31,6 +33,7 @@ class SiteCoreVersionEvaluator
         private readonly WordpressCoreReleaseRepository $wordpressReleaseRepository,
         private readonly CraftCoreReleaseRepository $craftReleaseRepository,
         private readonly CraftAdvisoryRepository $craftAdvisoryRepository,
+        private readonly EndOfLifeReleaseRepository $endOfLifeReleaseRepository,
         private readonly SecurityNotifier $securityNotifier,
     ) {
     }
@@ -166,6 +169,51 @@ class SiteCoreVersionEvaluator
             CmsType::Craft => CraftAdvisoryUtility::affecting($this->craftAdvisoryRepository->findByPackageName(CraftAdvisorySynchronizer::CORE_PACKAGE), $version),
             CmsType::Typo3, CmsType::WordPress => [],
         };
+    }
+
+    /**
+     * The support end that makes the site's core version insecure, from the same data that rated
+     * it: get.typo3.org's maintenance window for TYPO3 (public releases of an ELTS major included),
+     * endoflife.date for Craft. WordPress only says a version is insecure, not why.
+     *
+     * @return array{major: int, since: ?\DateTimeImmutable, url: ?string}|null
+     */
+    public function endOfLife(Site $site): ?array
+    {
+        $version = $site->getCurrentCoreVersion();
+        $release = null !== $version ? $this->releaseRepository($site->getType())->findOneByVersion($version) : null;
+        if (null === $release || !$release->isInsecure()) {
+            return null;
+        }
+
+        return match (true) {
+            $release instanceof Typo3CoreRelease => $this->typo3EndOfLife($release),
+            CmsType::Craft === $site->getType() => $this->craftEndOfLife($release),
+            default => null,
+        };
+    }
+
+    /**
+     * @return array{major: int, since: ?\DateTimeImmutable, url: ?string}|null
+     */
+    private function typo3EndOfLife(Typo3CoreRelease $release): ?array
+    {
+        $since = $release->getMaintainedUntil();
+        if ($release->isActive() || null === $since) {
+            return null;
+        }
+
+        return ['major' => $release->getMajor(), 'since' => $since, 'url' => $this->endOfLifeReleaseRepository->findOneByProductAndCycle('typo3', (string) $release->getMajor())?->getEolUrl()];
+    }
+
+    /**
+     * @return array{major: int, since: ?\DateTimeImmutable, url: ?string}|null
+     */
+    private function craftEndOfLife(CoreReleaseInterface $release): ?array
+    {
+        $cycle = $this->endOfLifeReleaseRepository->findOneByProductAndCycle('craft-cms', (string) $release->getMajor());
+
+        return true === $cycle?->isEol() ? ['major' => $release->getMajor(), 'since' => null, 'url' => $cycle->getEolUrl()] : null;
     }
 
     /**

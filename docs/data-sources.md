@@ -48,6 +48,12 @@ A new finding (something that wasn't insecure before) also triggers the
 When the core, PHP, database or application context is fine again, the
 history records that too, without a mail.
 
+The core section of a project says why its version is insecure: the
+advisories that affect it (Craft CMS), or the end of its major's support
+(TYPO3: the end of public maintenance on get.typo3.org, also for public
+releases of a major in ELTS; Craft CMS: endoflife.date). wordpress.org only
+marks a version insecure, without a reason.
+
 The **Packages** page lists every package across all projects, with the
 version each project runs and its update and security status, e.g. to find
 all sites affected by a new advisory.

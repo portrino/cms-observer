@@ -169,6 +169,14 @@
             </h3>
             <div id="coreAccordionBody" class="accordion-collapse collapse" data-bs-parent="#coreAccordion">
                 <div class="accordion-body">
+                {% if coreEndOfLife %}
+                    {% set summary = coreEndOfLife.since ? 'project.core_end_of_life_since'|trans({since: coreEndOfLife.since|format_date('medium')}) : 'project.core_end_of_life'|trans %}
+                    {% if coreEndOfLife.url %}
+                        {{ m.vulnerability_alert(coreEndOfLife.url, site.type.label ~ ' ' ~ coreEndOfLife.major, summary) }}
+                    {% else %}
+                        <div class="alert alert-danger d-flex gap-2 py-2" role="alert"><span class="flex-shrink-0">{{ m.icon_warning() }}</span><div>{{ site.type.label }} {{ coreEndOfLife.major }}: {{ summary }}</div></div>
+                    {% endif %}
+                {% endif %}
                 {% for advisory in coreAdvisories %}
                     {{ m.vulnerability_alert(advisory.link, advisory.title, 'package.known_vulnerability'|trans({severity: advisory.severity ?? 'unknown'}) ~ (advisory.cve ? ' (' ~ advisory.cve ~ ')') ~ '.') }}
                 {% endfor %}
