@@ -244,6 +244,25 @@
     {%- endif %}
 {%- endmacro %}
 
+{# The known vulnerabilities of a core or package version, most severe first: one alert, as an old
+   version can be affected by dozens. Wordfence data keeps its fixed versions and copyright notices. #}
+{% macro advisory_alert(advisories) %}
+    {%- import _self as m -%}
+    <div class="alert alert-danger d-flex gap-2 py-2" role="alert">
+        <span class="flex-shrink-0">{{ m.icon_warning() }}</span>
+        <ul class="list-unstyled mb-0">
+        {% for advisory in advisories %}
+            {% set advisoryPackages = (advisory.packageNames ?? [])|filter(name => name != 'typo3/cms') %}
+            {% set ids = [advisory.cve, (advisory.cvssScore ?? null) ? 'CVSS ' ~ advisory.cvssScore : null]|filter(id => id) %}
+            <li><a href="{{ advisory.link }}" target="_blank" rel="noopener" class="alert-link d-inline-flex align-items-center gap-1">{{ advisory.title }} {{ icon('external-link') }}</a>: {{ 'package.known_vulnerability'|trans({severity: advisory.severity ?? 'unknown'}) ~ (ids is not empty ? ' (' ~ ids|join(', ') ~ ')') ~ '.' }}
+                {%- if advisoryPackages is not empty %} {{ 'project.core_advisory_packages'|trans({packages: advisoryPackages|join(', ')}) }}{% endif %}
+                {%- if advisory.patchedVersions is defined %} {{ advisory.patchedVersions is empty ? 'package.no_fix'|trans : 'package.fixed_in'|trans({versions: advisory.patchedVersions|join(', ')}) }}{% endif %}
+                {%- if (advisory.copyrightNotices ?? []) is not empty %}{{ m.vulnerability_copyright(advisory.copyrightNotices) }}{% endif %}</li>
+        {% endfor %}
+        </ul>
+    </div>
+{%- endmacro %}
+
 {# Known vulnerability of a package, above its version table: red like the insecure badge and rows.
    summary follows the linked record, note (e.g. the fixed versions) gets its own line. #}
 {% macro vulnerability_alert(url, label, summary, note = null, notices = []) %}

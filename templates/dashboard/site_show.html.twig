@@ -177,18 +177,7 @@
                         <div class="alert alert-danger d-flex gap-2 py-2" role="alert"><span class="flex-shrink-0">{{ m.icon_warning() }}</span><div>{{ site.type.label }} {{ coreEndOfLife.major }}: {{ summary }}</div></div>
                     {% endif %}
                 {% endif %}
-                {% if coreAdvisories is not empty %}
-                    {# one alert: an old core version can be affected by dozens #}
-                    <div class="alert alert-danger d-flex gap-2 py-2" role="alert">
-                        <span class="flex-shrink-0">{{ m.icon_warning() }}</span>
-                        <ul class="list-unstyled mb-0">
-                        {% for advisory in coreAdvisories %}
-                            {% set advisoryPackages = (advisory.packageNames ?? [])|filter(name => name != 'typo3/cms') %}
-                            <li><a href="{{ advisory.link }}" target="_blank" rel="noopener" class="alert-link d-inline-flex align-items-center gap-1">{{ advisory.title }} {{ icon('external-link') }}</a>: {{ 'package.known_vulnerability'|trans({severity: advisory.severity ?? 'unknown'}) ~ (advisory.cve ? ' (' ~ advisory.cve ~ ')') ~ '.' }}{% if advisoryPackages is not empty %} {{ 'project.core_advisory_packages'|trans({packages: advisoryPackages|join(', ')}) }}{% endif %}</li>
-                        {% endfor %}
-                        </ul>
-                    </div>
-                {% endif %}
+                {% if coreAdvisories is not empty %}{{ m.advisory_alert(coreAdvisories) }}{% endif %}
                 {% if newerCoreReleases is empty %}
                     <p class="text-muted mb-0 newer-core-hidden">{{ 'project.no_newer_core'|trans }}</p>
                 {% endif %}
@@ -239,6 +228,7 @@
     <div class="accordion" id="packagesAccordion">
     {% for package in packages %}
         {% set details = packageDetails[package.id] %}
+        {% set advisories = packageAdvisories[package.id] %}
         {% set bodyId = 'packageAccordionBody' ~ package.id %}
         <div class="accordion-item">
             <h3 class="accordion-header">

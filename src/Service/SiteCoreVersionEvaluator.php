@@ -155,6 +155,24 @@ class SiteCoreVersionEvaluator
     }
 
     /**
+     * TYPO3 major => its support status, to color the compatibility badges of TER versions; empty
+     * for the other CMS.
+     *
+     * @return array<int, 'supported'|'extended'|'unsupported'>
+     */
+    public function typo3SupportStatus(Site $site): array
+    {
+        $status = [];
+        if (CmsType::Typo3 === $site->getType()) {
+            foreach ($this->endOfLifeReleaseRepository->findBy(['product' => 'typo3']) as $release) {
+                $status[(int) $release->getCycle()] = $release->getSupportStatus();
+            }
+        }
+
+        return $status;
+    }
+
+    /**
      * The known vulnerabilities of the site's core version, most severe first: why it is insecure.
      *
      * @return list<CraftAdvisory|Typo3CoreAdvisory>
