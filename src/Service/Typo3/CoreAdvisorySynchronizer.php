@@ -9,6 +9,7 @@ use App\Repository\Typo3\CoreAdvisoryRepository;
 use App\Repository\Typo3\CoreReleaseRepository;
 use App\Service\PackagistApiClient;
 use App\Utility\ComposerUtility;
+use App\Utility\SeverityUtility;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -147,7 +148,7 @@ class CoreAdvisorySynchronizer
             $entry['title'] = $advisory['title'];
             $entry['link'] = $advisory['link'];
         }
-        if (CoreAdvisory::rank($advisory['severity']) > CoreAdvisory::rank($entry['severity'])) {
+        if (SeverityUtility::rank($advisory['severity']) > SeverityUtility::rank($entry['severity'])) {
             $entry['severity'] = $advisory['severity'];
         }
         $entry['affectedVersions'][$advisory['affectedVersions']] = true;

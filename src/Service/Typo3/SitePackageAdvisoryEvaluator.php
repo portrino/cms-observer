@@ -28,18 +28,18 @@ class SitePackageAdvisoryEvaluator
     public function evaluate(SitePackage $package): void
     {
         if (!ComposerUtility::canRate($package->getVersion())) {
-            $package->setMatchedAdvisory(null); // a branch sorts below every version, so "x and below" would match
+            $package->setMatchedTypo3Advisory(null); // a branch sorts below every version, so "x and below" would match
 
             return;
         }
 
-        $previousAdvisory = $package->getMatchedAdvisory();
+        $previousAdvisory = $package->getMatchedTypo3Advisory();
         $matched = array_find(
             $this->advisoryRepository->findByExtensionKey($package->getName()),
             fn (ExtensionAdvisory $advisory): bool => true === ExtensionUtility::matchesAffectedVersions($advisory->getAffectedVersionsRaw(), $package->getVersion()),
         );
 
-        $package->setMatchedAdvisory($matched);
+        $package->setMatchedTypo3Advisory($matched);
 
         if (null !== $matched && $matched !== $previousAdvisory) {
             $this->notify($package, $matched);

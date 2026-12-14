@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Entity\Craft;
 
+use App\Entity\PackageAdvisoryInterface;
 use App\Repository\Craft\AdvisoryRepository;
+use App\Utility\SeverityUtility;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -14,11 +16,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: AdvisoryRepository::class)]
 #[ORM\Table(name: 'craft_advisory')]
 #[ORM\Index(name: 'craft_advisory_package', columns: ['package_name'])]
-class Advisory
+class Advisory implements PackageAdvisoryInterface
 {
-    // Packagist's "severity" follows CVSS 3; a higher rank is worse
-    private const array SEVERITY_RANK = ['low' => 1, 'medium' => 2, 'high' => 3, 'critical' => 4];
-
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -95,6 +94,6 @@ class Advisory
 
     public function getSeverityRank(): int
     {
-        return self::SEVERITY_RANK[$this->severity ?? ''] ?? 0;
+        return SeverityUtility::rank($this->severity);
     }
 }

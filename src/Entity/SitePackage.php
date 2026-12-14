@@ -47,7 +47,7 @@ class SitePackage
 
     #[ORM\ManyToOne(targetEntity: ExtensionAdvisory::class)]
     #[ORM\JoinColumn(nullable: true)]
-    private ?ExtensionAdvisory $matchedAdvisory = null;
+    private ?ExtensionAdvisory $matchedTypo3Advisory = null;
 
     // most severe Wordfence vulnerability affecting this WordPress plugin version
     #[ORM\ManyToOne(targetEntity: PluginVulnerability::class)]
@@ -162,14 +162,20 @@ class SitePackage
         return $this->newerCorePackageVersion;
     }
 
-    public function getMatchedAdvisory(): ?ExtensionAdvisory
+    /** The most severe advisory that affects the version, whichever CMS the package belongs to */
+    public function getMatchedAdvisory(): ?PackageAdvisoryInterface
     {
-        return $this->matchedAdvisory;
+        return $this->matchedTypo3Advisory ?? $this->matchedWordpressVulnerability ?? $this->matchedCraftAdvisory;
     }
 
-    public function setMatchedAdvisory(?ExtensionAdvisory $advisory): void
+    public function getMatchedTypo3Advisory(): ?ExtensionAdvisory
     {
-        $this->matchedAdvisory = $advisory;
+        return $this->matchedTypo3Advisory;
+    }
+
+    public function setMatchedTypo3Advisory(?ExtensionAdvisory $advisory): void
+    {
+        $this->matchedTypo3Advisory = $advisory;
     }
 
     public function getMatchedWordpressVulnerability(): ?PluginVulnerability

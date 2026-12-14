@@ -28,11 +28,11 @@ class SitePackageAdvisoryEvaluatorTest extends TestCase
         $site = new Site('Example', CmsType::Typo3, 'https://example.test', 'token-hash');
         $release = new SitePackage($site, 'powermail', 'Powermail', '10.9.2', true);
         $branch = new SitePackage($site, 'powermail', 'Powermail', 'dev-main', true);
-        $branch->setMatchedAdvisory($advisory); // from an earlier run
+        $branch->setMatchedTypo3Advisory($advisory); // from an earlier run
 
         new SitePackageAdvisoryEvaluator($repository, $notifier)->evaluateAll([$release, $branch]);
 
-        self::assertSame($advisory, $release->getMatchedAdvisory());
-        self::assertNull($branch->getMatchedAdvisory());
+        self::assertSame($advisory, $release->getMatchedTypo3Advisory());
+        self::assertNull($branch->getMatchedTypo3Advisory());
     }
 }

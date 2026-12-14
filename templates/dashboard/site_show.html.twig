@@ -250,8 +250,8 @@
                     {{ m.security_badge(package.insecure) }}
                     {{ m.outdated_badge(package.outdated, package.latestVersion) }}
                     {% if not package.active %}<span class="badge text-bg-neutral ms-2">{{ 'package.inactive'|trans }}</span>{% endif %}
-                    {% if package.matchedAdvisory %}
-                        <span class="badge badge-solid text-bg-danger ms-2">{{ m.icon_warning() }}{{ package.matchedAdvisory.advisoryId }} ({{ package.matchedAdvisory.severity }})</span>
+                    {% if package.matchedTypo3Advisory %}
+                        <span class="badge badge-solid text-bg-danger ms-2">{{ m.icon_warning() }}{{ package.matchedTypo3Advisory.advisoryId }} ({{ package.matchedTypo3Advisory.severity }})</span>
                     {% endif %}
                     {% if package.matchedWordpressVulnerability %}
                         <span class="badge badge-solid text-bg-danger ms-2">{{ m.icon_warning() }}{{ package.matchedWordpressVulnerability.cve ?? 'package.vulnerability'|trans }} ({{ package.matchedWordpressVulnerability.cvssRating }})</span>
