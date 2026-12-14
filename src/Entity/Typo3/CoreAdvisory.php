@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Entity\Typo3;
 
+use App\Entity\PackageAdvisoryInterface;
 use App\Repository\Typo3\CoreAdvisoryRepository;
+use App\Utility\SeverityUtility;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -15,15 +17,15 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: CoreAdvisoryRepository::class)]
 #[ORM\Table(name: 'typo3_core_advisory')]
-class CoreAdvisory
+class CoreAdvisory implements PackageAdvisoryInterface
 {
-    // Packagist's "severity" follows CVSS 3; a higher rank is worse
-    private const array SEVERITY_RANK = ['low' => 1, 'medium' => 2, 'high' => 3, 'critical' => 4];
-
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
 
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
@@ -49,7 +51,7 @@ class CoreAdvisory
         #[ORM\Column(type: 'json')]
         private array $packageNames,
     ) {
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->createdAt = $this->updatedAt = new \DateTimeImmutable();
     }
 
     /**
@@ -64,6 +66,11 @@ class CoreAdvisory
         $this->severity = $severity;
         $this->packageNames = $packageNames;
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function rekey(string $advisoryKey): void
+    {
+        $this->advisoryKey = $advisoryKey;
     }
 
     public function getAdvisoryKey(): string
@@ -98,12 +105,12 @@ class CoreAdvisory
 
     public function getSeverityRank(): int
     {
-        return self::rank($this->severity);
+        return SeverityUtility::rank($this->severity);
     }
 
-    public static function rank(?string $severity): int
+    public function getCreatedAt(): \DateTimeImmutable
     {
-        return self::SEVERITY_RANK[$severity ?? ''] ?? 0;
+        return $this->createdAt;
     }
 
     /**

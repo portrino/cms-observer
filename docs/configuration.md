@@ -9,6 +9,8 @@ Every user of the dashboard gets the security mails. One sync run or report
 collects all new findings, e.g. a new TYPO3 security release affecting twenty
 sites, into a single mail. A finding is only mailed once: when a core, PHP or
 database version or a package becomes insecure, not on every later check.
+An insecure core or package is mailed again for each new advisory that affects
+it, whatever its severity; its project page lists every advisory that applies.
 
 A project that sends no report for 2 days is mailed too, once per outage: its
 security status is no longer up to date, e.g. because the client or its cron

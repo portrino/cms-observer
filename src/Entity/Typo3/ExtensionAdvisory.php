@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Entity\Typo3;
 
+use App\Entity\PackageAdvisoryInterface;
 use App\Repository\Typo3\ExtensionAdvisoryRepository;
+use App\Utility\SeverityUtility;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ExtensionAdvisoryRepository::class)]
 #[ORM\Table(name: 'typo3_extension_advisory')]
-class ExtensionAdvisory
+class ExtensionAdvisory implements PackageAdvisoryInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -58,6 +60,27 @@ class ExtensionAdvisory
     public function getTitle(): string
     {
         return $this->title;
+    }
+
+    public function getLink(): string
+    {
+        return $this->url;
+    }
+
+    public function getCve(): ?string
+    {
+        return $this->cveIds;
+    }
+
+    public function getSeverityRank(): int
+    {
+        return SeverityUtility::rank($this->severity);
+    }
+
+    // set once: the synchronizer never changes a stored advisory
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
     }
 
     public function getUrl(): string

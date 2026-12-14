@@ -45,6 +45,10 @@ class Site implements UserInterface
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $coreLatestVersion = null;
 
+    // creation time of the newest core advisory the site was told about: a newer one gets mailed
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $newestCoreAdvisoryAt = null;
+
     #[ORM\Column(nullable: true)]
     private ?bool $phpInsecure = null;
 
@@ -291,6 +295,16 @@ class Site implements UserInterface
     public function getCoreLatestVersion(): ?string
     {
         return $this->coreLatestVersion;
+    }
+
+    public function getNewestCoreAdvisoryAt(): ?\DateTimeImmutable
+    {
+        return $this->newestCoreAdvisoryAt;
+    }
+
+    public function setNewestCoreAdvisoryAt(?\DateTimeImmutable $newestCoreAdvisoryAt): void
+    {
+        $this->newestCoreAdvisoryAt = $newestCoreAdvisoryAt;
     }
 
     public function setCoreStatus(?bool $insecure, ?bool $outdated, ?string $latestVersion): void

@@ -13,14 +13,15 @@ use App\Entity\Organization;
 use App\Entity\PackageType;
 use App\Entity\Site;
 use App\Entity\SiteEventType;
+use App\Entity\SitePackage;
 use App\Form\SiteType;
-use App\Repository\EndOfLifeReleaseRepository;
 use App\Repository\OrganizationRepository;
 use App\Repository\SiteEventRepository;
 use App\Repository\SitePackageRepository;
 use App\Repository\SiteReportRepository;
 use App\Repository\SiteRepository;
 use App\Security\SiteTokenFactory;
+use App\Service\ReportedPackageEvaluator;
 use App\Service\SiteCoreVersionEvaluator;
 use App\Service\SitePackageDetailsProvider;
 use App\Service\UpgradeCalculationDrafter;
@@ -107,30 +108,21 @@ class DashboardController extends AbstractController
         Site $site,
         SitePackageRepository $packageRepository,
         SiteCoreVersionEvaluator $coreVersionEvaluator,
-        EndOfLifeReleaseRepository $endOfLifeReleaseRepository,
         SiteReportRepository $reportRepository,
         SitePackageDetailsProvider $packageDetailsProvider,
+        ReportedPackageEvaluator $packageEvaluator,
         UpgradeCalculationDrafter $drafter,
     ): Response {
         $packages = $packageRepository->findBy(['site' => $site], ['name' => 'ASC']);
         $newerCoreReleases = $coreVersionEvaluator->newerReleases($site);
 
-        // TYPO3 major => support status, to color the compatibility badges of TER versions
-        $typo3SupportStatus = [];
-        $supportReleases = match ($site->getType()) {
-            CmsType::Typo3 => $endOfLifeReleaseRepository->findBy(['product' => 'typo3']),
-            CmsType::WordPress, CmsType::Craft => [],
-        };
-        foreach ($supportReleases as $release) {
-            $typo3SupportStatus[(int) $release->getCycle()] = $release->getSupportStatus();
-        }
-
         return $this->render('dashboard/site_show.html.twig', [
             'site' => $site,
             'lastReport' => $reportRepository->findOneBy(['site' => $site], ['receivedAt' => 'DESC']),
-            'typo3SupportStatus' => $typo3SupportStatus,
+            'typo3SupportStatus' => $coreVersionEvaluator->typo3SupportStatus($site),
             'packages' => $packages,
             'packageDetails' => $packageDetailsProvider->forSite($site, $packages),
+            'packageAdvisories' => array_combine(array_map(static fn (SitePackage $package): int => (int) $package->getId(), $packages), array_map($packageEvaluator->advisories(...), $packages)),
             'newerCoreReleases' => $newerCoreReleases['inMajor'],
             'newerMajorCoreRelease' => $newerCoreReleases['newerMajor'],
             'newerMajorCoreReleases' => $coreVersionEvaluator->releasesInNewerMajors($site),

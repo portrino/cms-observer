@@ -17,6 +17,7 @@ use App\Service\SecurityNotifier;
 use App\Service\Wordpress\PackageUpdateResolver;
 use App\Service\Wordpress\SitePackageEvaluator;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 
 class SitePackageEvaluatorTest extends TestCase
 {
@@ -56,6 +57,33 @@ class SitePackageEvaluatorTest extends TestCase
         );
 
         return $vulnerability;
+    }
+
+    public function testAnInsecurePluginIsMailedAgainForANewVulnerabilityOnly(): void
+    {
+        $old = $this->createVulnerability('2.0.0', 9.8);
+        $vulnerabilities = [$old];
+        $vulnerabilityRepository = self::createStub(PluginVulnerabilityRepository::class);
+        $vulnerabilityRepository->method('hasAny')->willReturn(true);
+        $vulnerabilityRepository->method('findBySlug')->willReturnCallback(static function () use (&$vulnerabilities): array {
+            return $vulnerabilities;
+        });
+        $mailed = [];
+        $notifier = self::createStub(SecurityNotifier::class);
+        $notifier->method('addFinding')->willReturnCallback(static function (Site $site, TranslatableMessage $subject, TranslatableMessage $detail) use (&$mailed): void {
+            $mailed[] = $detail->getParameters()['id'];
+        });
+        $resolver = new PackageUpdateResolver(self::createStub(PluginVersionRepository::class), self::createStub(PluginInfoRepository::class), self::createStub(ThemeInfoRepository::class));
+        $evaluator = new SitePackageEvaluator($resolver, $vulnerabilityRepository, $notifier);
+        $package = $this->createPackage('example-plugin', '1.0.0');
+
+        $evaluator->evaluate($package);
+        $evaluator->evaluate($package);
+        $vulnerabilities[] = $this->createVulnerability('1.5.0', 4.3);
+        $evaluator->evaluate($package);
+
+        self::assertSame(['Example vulnerability up to 2.0.0', 'Example vulnerability up to 1.5.0'], $mailed, 'nothing new, no second mail; a new one whatever its severity');
+        self::assertSame($old, $package->getMatchedWordpressVulnerability(), 'the most severe one');
     }
 
     private function createPackage(string $slug, string $version): SitePackage

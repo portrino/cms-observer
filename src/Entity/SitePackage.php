@@ -47,7 +47,7 @@ class SitePackage
 
     #[ORM\ManyToOne(targetEntity: ExtensionAdvisory::class)]
     #[ORM\JoinColumn(nullable: true)]
-    private ?ExtensionAdvisory $matchedAdvisory = null;
+    private ?ExtensionAdvisory $matchedTypo3Advisory = null;
 
     // most severe Wordfence vulnerability affecting this WordPress plugin version
     #[ORM\ManyToOne(targetEntity: PluginVulnerability::class)]
@@ -58,6 +58,10 @@ class SitePackage
     #[ORM\ManyToOne(targetEntity: CraftAdvisory::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?CraftAdvisory $matchedCraftAdvisory = null;
+
+    // creation time of the newest advisory the site was told about: a newer one gets mailed
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $newestAdvisoryAt = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
@@ -162,14 +166,30 @@ class SitePackage
         return $this->newerCorePackageVersion;
     }
 
-    public function getMatchedAdvisory(): ?ExtensionAdvisory
+    /** The most severe advisory that affects the version, whichever CMS the package belongs to */
+    public function getNewestAdvisoryAt(): ?\DateTimeImmutable
     {
-        return $this->matchedAdvisory;
+        return $this->newestAdvisoryAt;
     }
 
-    public function setMatchedAdvisory(?ExtensionAdvisory $advisory): void
+    public function setNewestAdvisoryAt(?\DateTimeImmutable $newestAdvisoryAt): void
     {
-        $this->matchedAdvisory = $advisory;
+        $this->newestAdvisoryAt = $newestAdvisoryAt;
+    }
+
+    public function getMatchedAdvisory(): ?PackageAdvisoryInterface
+    {
+        return $this->matchedTypo3Advisory ?? $this->matchedWordpressVulnerability ?? $this->matchedCraftAdvisory;
+    }
+
+    public function getMatchedTypo3Advisory(): ?ExtensionAdvisory
+    {
+        return $this->matchedTypo3Advisory;
+    }
+
+    public function setMatchedTypo3Advisory(?ExtensionAdvisory $advisory): void
+    {
+        $this->matchedTypo3Advisory = $advisory;
     }
 
     public function getMatchedWordpressVulnerability(): ?PluginVulnerability

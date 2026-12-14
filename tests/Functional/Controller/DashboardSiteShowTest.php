@@ -26,6 +26,7 @@ use App\Service\Wordpress\SitePackageEvaluator;
 use App\Tests\Functional\CreatesUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 class DashboardSiteShowTest extends WebTestCase
 {
@@ -72,6 +73,7 @@ class DashboardSiteShowTest extends WebTestCase
         $entityManager->persist(new CraftPluginVersion('nystudio107/craft-seomatic', '5.2.0', null, '^5.0.0'));
         $entityManager->persist(new CraftPluginVersion('nystudio107/craft-seomatic', '6.0.0', null, '^6.0.0'));
         $entityManager->persist(new CraftAdvisory('PKSA-seo-page', 'nystudio107/craft-seomatic', 'Stored XSS in SEOmatic', 'https://github.com/advisories/GHSA-test', '<5.2.0', null, 'high'));
+        $entityManager->persist(new CraftAdvisory('PKSA-seo-ssrf', 'nystudio107/craft-seomatic', 'SSRF in SEOmatic', 'https://github.com/advisories/GHSA-ssrf', '<5.2.0', null, 'medium'));
         $entityManager->flush();
         static::getContainer()->get(CraftSitePackageEvaluator::class)->evaluate($package);
         $entityManager->flush();
@@ -82,7 +84,8 @@ class DashboardSiteShowTest extends WebTestCase
         self::assertSelectorExists('img[alt="Craft CMS"]');
         self::assertSelectorExists('a[href="https://packagist.org/packages/nystudio107/craft-seomatic"]');
         self::assertSelectorNotExists('a[href="/projects/'.$site->getId().'/calculations"]');
-        self::assertAnySelectorTextContains('.accordion-body', 'Stored XSS in SEOmatic');
+        // every advisory that was mailed, not only the most severe one of the badge
+        self::assertSame(['Stored XSS in SEOmatic', 'SSRF in SEOmatic'], $client->getCrawler()->filter('.accordion-body .alert-danger li a')->each(static fn (Crawler $link): string => $link->text()));
         $details = $client->getCrawler()->filter('.accordion-body table')->text();
         self::assertStringContainsString('5.2.0', $details);
         // shown for planning the upgrade, muted: it needs a newer Craft CMS

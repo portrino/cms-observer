@@ -18,6 +18,7 @@ use App\Repository\Typo3\CoreAdvisoryRepository as Typo3CoreAdvisoryRepository;
 use App\Repository\Typo3\CoreReleaseRepository as Typo3CoreReleaseRepository;
 use App\Repository\Wordpress\CoreReleaseRepository as WordpressCoreReleaseRepository;
 use App\Service\Craft\AdvisorySynchronizer as CraftAdvisorySynchronizer;
+use App\Utility\AdvisoryUtility;
 use App\Utility\ComposerUtility;
 use App\Utility\Craft\AdvisoryUtility as CraftAdvisoryUtility;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -66,13 +67,9 @@ class SiteCoreVersionEvaluator
             $release->isLatest() ? null : $release->getLatestVersion(),
         );
 
-        if ($release->isInsecure() && true !== $wasInsecure) {
-            $this->securityNotifier->addFinding(
-                $site,
-                new TranslatableMessage('event.subject.core', ['cms' => $site->getType()->label(), 'version' => $version]),
-                new TranslatableMessage('event.detail.core_insecure'),
-            );
-        } elseif (!$release->isInsecure() && true === $wasInsecure) {
+        if ($release->isInsecure()) {
+            $this->reportInsecure($site, $release, true === $wasInsecure);
+        } elseif (true === $wasInsecure) {
             $this->securityNotifier->recordResolved($site, new TranslatableMessage('event.subject.core', ['cms' => $site->getType()->label(), 'version' => $version]), new TranslatableMessage('event.detail.core_secure'));
         }
     }
@@ -158,6 +155,24 @@ class SiteCoreVersionEvaluator
     }
 
     /**
+     * TYPO3 major => its support status, to color the compatibility badges of TER versions; empty
+     * for the other CMS.
+     *
+     * @return array<int, 'supported'|'extended'|'unsupported'>
+     */
+    public function typo3SupportStatus(Site $site): array
+    {
+        $status = [];
+        if (CmsType::Typo3 === $site->getType()) {
+            foreach ($this->endOfLifeReleaseRepository->findBy(['product' => 'typo3']) as $release) {
+                $status[(int) $release->getCycle()] = $release->getSupportStatus();
+            }
+        }
+
+        return $status;
+    }
+
+    /**
      * The known vulnerabilities of the site's core version, most severe first: why it is insecure.
      *
      * @return list<CraftAdvisory|Typo3CoreAdvisory>
@@ -200,7 +215,16 @@ class SiteCoreVersionEvaluator
     {
         $version = $site->getCurrentCoreVersion();
         $release = null !== $version ? $this->releaseRepository($site->getType())->findOneByVersion($version) : null;
-        if (null === $release || !$release->isInsecure()) {
+
+        return null !== $release ? $this->releaseEndOfLife($site, $release) : null;
+    }
+
+    /**
+     * @return array{major: int, since: ?\DateTimeImmutable, url: ?string}|null
+     */
+    private function releaseEndOfLife(Site $site, CoreReleaseInterface $release): ?array
+    {
+        if (!$release->isInsecure()) {
             return null;
         }
 
@@ -208,6 +232,56 @@ class SiteCoreVersionEvaluator
             $release instanceof Typo3CoreRelease => $this->typo3EndOfLife($release),
             CmsType::Craft === $site->getType() => $this->craftEndOfLife($release),
             default => null,
+        };
+    }
+
+    /**
+     * Mails a core version that became insecure, and one already insecure once an advisory
+     * turns up that the site wasn't told about yet.
+     */
+    private function reportInsecure(Site $site, CoreReleaseInterface $release, bool $wasInsecure): void
+    {
+        $advisories = $this->advisories($site);
+        $newestReportedAt = $site->getNewestCoreAdvisoryAt();
+        $site->setNewestCoreAdvisoryAt(AdvisoryUtility::newestReportedAt($advisories, $newestReportedAt));
+
+        $report = AdvisoryUtility::toReport($advisories, $wasInsecure, $newestReportedAt);
+        if ($wasInsecure && [] === $report) {
+            return;
+        }
+
+        $this->securityNotifier->addFinding(
+            $site,
+            new TranslatableMessage('event.subject.core', ['cms' => $site->getType()->label(), 'version' => $site->getCurrentCoreVersion()]),
+            $this->insecureDetail($site, $release, $report),
+        );
+    }
+
+    /**
+     * Why the core version is insecure, the same reason the project page shows: its most severe
+     * advisory, else the support end of its major.
+     *
+     * @param list<CraftAdvisory|Typo3CoreAdvisory> $advisories the ones to report, most severe first
+     */
+    private function insecureDetail(Site $site, CoreReleaseInterface $release, array $advisories): TranslatableMessage
+    {
+        if ([] !== $advisories) {
+            return new TranslatableMessage('event.detail.core_advisory', [
+                'id' => $advisories[0]->getCve() ?? $advisories[0]->getTitle(),
+                'severity' => $advisories[0]->getSeverity() ?? 'unknown',
+                'url' => $advisories[0]->getLink(),
+                'more' => count($advisories) - 1,
+            ]);
+        }
+
+        $endOfLife = $this->releaseEndOfLife($site, $release);
+        $parameters = ['cms' => $site->getType()->label(), 'major' => $endOfLife['major'] ?? 0];
+
+        return match (true) {
+            null === $endOfLife => new TranslatableMessage('event.detail.core_insecure'),
+            null === $endOfLife['since'] => new TranslatableMessage('event.detail.core_end_of_life', $parameters),
+            // a timestamp, as the history stores only scalar parameters
+            default => new TranslatableMessage('event.detail.core_end_of_life_since', $parameters + ['since' => $endOfLife['since']->getTimestamp()]),
         };
     }
 

@@ -8,6 +8,7 @@ use App\Entity\SitePackage;
 use App\Entity\Typo3\ExtensionAdvisory;
 use App\Repository\Typo3\ExtensionAdvisoryRepository;
 use App\Service\SecurityNotifier;
+use App\Utility\AdvisoryUtility;
 use App\Utility\ComposerUtility;
 use App\Utility\Typo3\ExtensionUtility;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -27,23 +28,39 @@ class SitePackageAdvisoryEvaluator
 
     public function evaluate(SitePackage $package): void
     {
-        if (!ComposerUtility::canRate($package->getVersion())) {
-            $package->setMatchedAdvisory(null); // a branch sorts below every version, so "x and below" would match
+        // the insecure flag comes from the TER, so a previous match is what the site was told about
+        $wasInsecure = null !== $package->getMatchedTypo3Advisory();
+        $advisories = $this->advisories($package);
 
-            return;
+        $package->setMatchedTypo3Advisory($advisories[0] ?? null);
+
+        $report = AdvisoryUtility::toReport($advisories, $wasInsecure, $package->getNewestAdvisoryAt())[0] ?? null;
+        $package->setNewestAdvisoryAt(AdvisoryUtility::newestReportedAt($advisories, $package->getNewestAdvisoryAt()));
+
+        if (null !== $report) {
+            $this->notify($package, $report);
+        }
+    }
+
+    /**
+     * The advisories that affect the package's version, most severe first.
+     *
+     * @return list<ExtensionAdvisory>
+     */
+    public function advisories(SitePackage $package): array
+    {
+        // a branch sorts below every version, so "x and below" would match
+        if (!ComposerUtility::canRate($package->getVersion())) {
+            return [];
         }
 
-        $previousAdvisory = $package->getMatchedAdvisory();
-        $matched = array_find(
+        $matches = array_filter(
             $this->advisoryRepository->findByExtensionKey($package->getName()),
             fn (ExtensionAdvisory $advisory): bool => true === ExtensionUtility::matchesAffectedVersions($advisory->getAffectedVersionsRaw(), $package->getVersion()),
         );
+        usort($matches, static fn (ExtensionAdvisory $a, ExtensionAdvisory $b): int => $b->getSeverityRank() <=> $a->getSeverityRank());
 
-        $package->setMatchedAdvisory($matched);
-
-        if (null !== $matched && $matched !== $previousAdvisory) {
-            $this->notify($package, $matched);
-        }
+        return $matches;
     }
 
     private function notify(SitePackage $package, ExtensionAdvisory $advisory): void

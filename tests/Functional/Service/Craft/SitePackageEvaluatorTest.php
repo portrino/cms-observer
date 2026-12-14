@@ -8,6 +8,7 @@ use App\Entity\CmsType;
 use App\Entity\Craft\Advisory;
 use App\Entity\Craft\PluginVersion;
 use App\Entity\Site;
+use App\Entity\SiteEvent;
 use App\Entity\SitePackage;
 use App\Service\Craft\SitePackageEvaluator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -51,6 +52,29 @@ class SitePackageEvaluatorTest extends KernelTestCase
         self::assertNull($branch->isOutdated());
         self::assertNull($private->isInsecure());
         self::assertNull($private->isOutdated());
+    }
+
+    public function testAnInsecurePluginIsMailedAgainForANewAdvisoryOnly(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $evaluator = static::getContainer()->get(SitePackageEvaluator::class);
+        $package = $this->package('3.4.10', 'nystudio107/craft-seomatic');
+        $details = static fn (): array => array_map(static fn (SiteEvent $event): ?string => $event->getDetail(), $entityManager->getRepository(SiteEvent::class)->findBy(['site' => $package->getSite()], ['id' => 'ASC']));
+
+        $evaluator->evaluate($package);
+        $entityManager->flush();
+        $evaluator->evaluate($package);
+        $entityManager->flush();
+        $entityManager->persist(new Advisory('PKSA-xss', 'nystudio107/craft-seomatic', 'XSS in SEOmatic', 'https://example.test/xss', '<3.4.11', null, 'medium'));
+        $entityManager->flush();
+        $evaluator->evaluate($package);
+        $entityManager->flush();
+
+        self::assertSame([
+            'Matches CVE-2021-41749 (critical): https://github.com/advisories/GHSA-g7xr-v82w-qggq',
+            'Matches PKSA-xss (medium): https://example.test/xss',
+        ], $details());
+        self::assertSame('PKSA-seo', $package->getMatchedCraftAdvisory()?->getAdvisoryId(), 'the most severe one');
     }
 
     private function package(string $version, ?string $composerName): SitePackage

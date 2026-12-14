@@ -9,6 +9,7 @@ use App\Entity\SitePackage;
 use App\Entity\Wordpress\PluginVulnerability;
 use App\Repository\Wordpress\PluginVulnerabilityRepository;
 use App\Service\SecurityNotifier;
+use App\Utility\AdvisoryUtility;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -38,11 +39,11 @@ class SitePackageEvaluator
     {
         $wasInsecure = $package->isInsecure();
 
-        $vulnerability = null;
+        $vulnerabilities = [];
         $insecure = null;
         if ($this->isVulnerabilityFeedSynced()) {
-            $vulnerability = $this->findMostSevereVulnerability($package);
-            $insecure = null !== $vulnerability;
+            $vulnerabilities = $this->advisories($package);
+            $insecure = [] !== $vulnerabilities;
         }
 
         $isTheme = PackageType::WordpressTheme === $package->getPackageType();
@@ -51,9 +52,12 @@ class SitePackageEvaluator
         $package->applyUpdate($isTheme
             ? $this->updateResolver->forTheme($package->getName(), $package->getVersion(), $coreVersion)
             : $this->updateResolver->forPlugin($package->getName(), $package->getVersion(), $coreVersion));
-        $package->setMatchedWordpressVulnerability($vulnerability);
+        $package->setMatchedWordpressVulnerability($vulnerabilities[0] ?? null);
 
-        if (null !== $vulnerability && true !== $wasInsecure) {
+        $vulnerability = AdvisoryUtility::toReport($vulnerabilities, true === $wasInsecure, $package->getNewestAdvisoryAt())[0] ?? null;
+        $package->setNewestAdvisoryAt(AdvisoryUtility::newestReportedAt($vulnerabilities, $package->getNewestAdvisoryAt()));
+
+        if (null !== $vulnerability) {
             $this->securityNotifier->addFinding(
                 $package->getSite(),
                 new TranslatableMessage($isTheme ? 'event.subject.theme' : 'event.subject.plugin', ['name' => $package->getName(), 'version' => $package->getVersion()]),
@@ -76,7 +80,13 @@ class SitePackageEvaluator
         }
     }
 
-    private function findMostSevereVulnerability(SitePackage $package): ?PluginVulnerability
+    /**
+     * The vulnerabilities that affect the package's version, most severe first; informational ones
+     * have no real-world impact.
+     *
+     * @return list<PluginVulnerability>
+     */
+    public function advisories(SitePackage $package): array
     {
         $matches = array_filter(
             $this->vulnerabilityRepository->findBySlug($package->getName(), $package->getPackageType()),
@@ -84,7 +94,7 @@ class SitePackageEvaluator
         );
         usort($matches, static fn (PluginVulnerability $a, PluginVulnerability $b): int => ($b->getCvssScore() ?? 0.0) <=> ($a->getCvssScore() ?? 0.0));
 
-        return $matches[0] ?? null;
+        return $matches;
     }
 
     // once synced, the feed never goes away again, so only the "not yet" answer is re-checked

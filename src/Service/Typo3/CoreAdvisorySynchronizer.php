@@ -9,6 +9,7 @@ use App\Repository\Typo3\CoreAdvisoryRepository;
 use App\Repository\Typo3\CoreReleaseRepository;
 use App\Service\PackagistApiClient;
 use App\Utility\ComposerUtility;
+use App\Utility\SeverityUtility;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -38,27 +39,64 @@ class CoreAdvisorySynchronizer
             static fn (string $name): bool => 'typo3/cms' === $name || str_starts_with($name, 'typo3/cms-'),
         ));
         $merged = self::merge($this->apiClient->advisories($packageNames));
+        $this->store($merged);
+        $this->rateReleases(array_unique(array_column($merged, 'affectedVersions')));
+        $this->entityManager->flush();
 
+        return count($merged);
+    }
+
+    /**
+     * @param array<string, array{title: string, link: string, affectedVersions: string, cve: ?string, severity: ?string, packageNames: list<string>}> $merged by advisory key
+     */
+    private function store(array $merged): void
+    {
         $known = [];
         foreach ($this->repository->findAll() as $advisory) {
             $known[$advisory->getAdvisoryKey()] = $advisory;
         }
+        $unknown = [];
         foreach ($merged as $key => $data) {
             if (isset($known[$key])) {
                 $known[$key]->update($data['title'], $data['link'], $data['affectedVersions'], $data['cve'], $data['severity'], $data['packageNames']);
                 unset($known[$key]);
             } else {
-                $this->entityManager->persist(new CoreAdvisory($key, $data['title'], $data['link'], $data['affectedVersions'], $data['cve'], $data['severity'], $data['packageNames']));
+                $unknown[$key] = $data;
             }
+        }
+        foreach ($unknown as $key => $data) {
+            $advisory = self::takeRenamed($known, $data);
+            if (null === $advisory) {
+                $this->entityManager->persist(new CoreAdvisory($key, $data['title'], $data['link'], $data['affectedVersions'], $data['cve'], $data['severity'], $data['packageNames']));
+                continue;
+            }
+            $advisory->rekey($key);
+            $advisory->update($data['title'], $data['link'], $data['affectedVersions'], $data['cve'], $data['severity'], $data['packageNames']);
         }
         // withdrawn upstream
         foreach ($known as $withdrawn) {
             $this->entityManager->remove($withdrawn);
         }
-        $this->rateReleases(array_unique(array_column($merged, 'affectedVersions')));
-        $this->entityManager->flush();
+    }
 
-        return count($merged);
+    /**
+     * A known advisory Packagist now lists under another key, e.g. by its bulletin id once a copy
+     * names it next to the CVE: kept with its createdAt, so no site is mailed about it again.
+     *
+     * @param array<string, CoreAdvisory>       $known the advisories not listed under their key any more
+     * @param array{link: string, cve: ?string} $data
+     */
+    private static function takeRenamed(array &$known, array $data): ?CoreAdvisory
+    {
+        foreach ($known as $key => $advisory) {
+            if ((null !== $data['cve'] && $data['cve'] === $advisory->getCve()) || $data['link'] === $advisory->getLink()) {
+                unset($known[$key]);
+
+                return $advisory;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -147,7 +185,7 @@ class CoreAdvisorySynchronizer
             $entry['title'] = $advisory['title'];
             $entry['link'] = $advisory['link'];
         }
-        if (CoreAdvisory::rank($advisory['severity']) > CoreAdvisory::rank($entry['severity'])) {
+        if (SeverityUtility::rank($advisory['severity']) > SeverityUtility::rank($entry['severity'])) {
             $entry['severity'] = $advisory['severity'];
         }
         $entry['affectedVersions'][$advisory['affectedVersions']] = true;

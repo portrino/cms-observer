@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Entity\Craft;
 
+use App\Entity\PackageAdvisoryInterface;
 use App\Repository\Craft\AdvisoryRepository;
+use App\Utility\SeverityUtility;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -14,15 +16,15 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: AdvisoryRepository::class)]
 #[ORM\Table(name: 'craft_advisory')]
 #[ORM\Index(name: 'craft_advisory_package', columns: ['package_name'])]
-class Advisory
+class Advisory implements PackageAdvisoryInterface
 {
-    // Packagist's "severity" follows CVSS 3; a higher rank is worse
-    private const array SEVERITY_RANK = ['low' => 1, 'medium' => 2, 'high' => 3, 'critical' => 4];
-
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
 
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
@@ -45,7 +47,7 @@ class Advisory
         #[ORM\Column(length: 16, nullable: true)]
         private ?string $severity = null,
     ) {
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->createdAt = $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function update(string $title, string $link, string $affectedVersions, ?string $cve, ?string $severity): void
@@ -95,6 +97,11 @@ class Advisory
 
     public function getSeverityRank(): int
     {
-        return self::SEVERITY_RANK[$this->severity ?? ''] ?? 0;
+        return SeverityUtility::rank($this->severity);
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
     }
 }
