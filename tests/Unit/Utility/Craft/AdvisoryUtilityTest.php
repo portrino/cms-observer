@@ -25,11 +25,24 @@ class AdvisoryUtilityTest extends TestCase
     #[DataProvider('versions')]
     public function testFindsTheMostSevereAdvisoryOfAVersion(string $version, ?string $expected): void
     {
-        $advisories = [
+        self::assertSame($expected, AdvisoryUtility::mostSevere(self::advisories(), $version)?->getAdvisoryId());
+    }
+
+    public function testListsEveryAdvisoryOfAVersionMostSevereFirst(): void
+    {
+        $ids = array_map(static fn (Advisory $advisory): string => $advisory->getAdvisoryId(), AdvisoryUtility::affecting(self::advisories(), '5.10.2'));
+
+        self::assertSame(['PKSA-critical', 'PKSA-high'], $ids);
+    }
+
+    /**
+     * @return list<Advisory>
+     */
+    private static function advisories(): array
+    {
+        return [
             new Advisory('PKSA-high', 'craftcms/cms', 'Stored XSS', 'https://example.test/1', '>=4.0.0-RC1,<4.18.2|>=5.0.0-RC1,<5.10.6', null, 'high'),
             new Advisory('PKSA-critical', 'craftcms/cms', 'RCE', 'https://example.test/2', '>=5.0.0-RC1,<5.10.5', 'CVE-2026-1', 'critical'),
         ];
-
-        self::assertSame($expected, AdvisoryUtility::mostSevere($advisories, $version)?->getAdvisoryId());
     }
 }

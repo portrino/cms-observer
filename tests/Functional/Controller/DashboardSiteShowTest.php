@@ -92,6 +92,28 @@ class DashboardSiteShowTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testTheCoreSectionNamesTheAdvisoriesOfTheCraftVersion(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on']);
+        $client->loginUser($this->createUser('site-craft-core@example.test', 'Site Craft Core', 'password'));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $site = new Site('Craft Core Site', CmsType::Craft, 'https://craft-core.test', 'hash-craft-core');
+        $site->recordReport('5.12.5', '8.3.0', '10.11.0');
+        $entityManager->persist($site);
+        $entityManager->persist(new CraftAdvisory('PKSA-core-sqli', 'craftcms/cms', 'SQL injection via GraphQL arguments', 'https://github.com/craftcms/cms/security/advisories/GHSA-core-sqli', '>=5.0.0,<5.12.6', null, 'critical'));
+        $entityManager->persist(new CraftAdvisory('PKSA-core-old', 'craftcms/cms', 'Fixed long ago', 'https://github.com/craftcms/cms/security/advisories/GHSA-core-old', '>=5.0.0,<5.10.0', null, 'high'));
+        $entityManager->flush();
+
+        $client->request('GET', '/projects/'.$site->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#coreAccordionBody .alert-danger a[href="https://github.com/craftcms/cms/security/advisories/GHSA-core-sqli"]');
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'SQL injection via GraphQL arguments');
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'known vulnerability, severity critical.');
+        self::assertSelectorTextNotContains('#coreAccordionBody', 'Fixed long ago');
+    }
+
     public function testHidesARejectedReportOnceItIsOld(): void
     {
         $client = static::createClient([], ['HTTPS' => 'on']);

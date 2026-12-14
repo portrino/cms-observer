@@ -169,6 +169,9 @@
             </h3>
             <div id="coreAccordionBody" class="accordion-collapse collapse" data-bs-parent="#coreAccordion">
                 <div class="accordion-body">
+                {% for advisory in coreAdvisories %}
+                    {{ m.vulnerability_alert(advisory.link, advisory.title, 'package.known_vulnerability'|trans({severity: advisory.severity ?? 'unknown'}) ~ (advisory.cve ? ' (' ~ advisory.cve ~ ')') ~ '.') }}
+                {% endfor %}
                 {% if newerCoreReleases is empty %}
                     <p class="text-muted mb-0 newer-core-hidden">{{ 'project.no_newer_core'|trans }}</p>
                 {% endif %}

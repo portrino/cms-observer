@@ -6,11 +6,15 @@ namespace App\Service;
 
 use App\Entity\CmsType;
 use App\Entity\CoreReleaseInterface;
+use App\Entity\Craft\Advisory as CraftAdvisory;
 use App\Entity\Site;
 use App\Repository\AbstractCoreReleaseRepository;
+use App\Repository\Craft\AdvisoryRepository as CraftAdvisoryRepository;
 use App\Repository\Craft\CoreReleaseRepository as CraftCoreReleaseRepository;
 use App\Repository\Typo3\CoreReleaseRepository as Typo3CoreReleaseRepository;
 use App\Repository\Wordpress\CoreReleaseRepository as WordpressCoreReleaseRepository;
+use App\Service\Craft\AdvisorySynchronizer as CraftAdvisorySynchronizer;
+use App\Utility\Craft\AdvisoryUtility as CraftAdvisoryUtility;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -26,6 +30,7 @@ class SiteCoreVersionEvaluator
         private readonly Typo3CoreReleaseRepository $typo3ReleaseRepository,
         private readonly WordpressCoreReleaseRepository $wordpressReleaseRepository,
         private readonly CraftCoreReleaseRepository $craftReleaseRepository,
+        private readonly CraftAdvisoryRepository $craftAdvisoryRepository,
         private readonly SecurityNotifier $securityNotifier,
     ) {
     }
@@ -143,6 +148,24 @@ class SiteCoreVersionEvaluator
     public function releasesInNewerMajors(Site $site): array
     {
         return $this->releaseRepository($site->getType())->findInNewerMajors($site->getCurrentCoreVersion());
+    }
+
+    /**
+     * The known vulnerabilities of the site's core version, most severe first: why it is insecure.
+     *
+     * @return list<CraftAdvisory>
+     */
+    public function advisories(Site $site): array
+    {
+        $version = $site->getCurrentCoreVersion();
+        if (null === $version) {
+            return [];
+        }
+
+        return match ($site->getType()) {
+            CmsType::Craft => CraftAdvisoryUtility::affecting($this->craftAdvisoryRepository->findByPackageName(CraftAdvisorySynchronizer::CORE_PACKAGE), $version),
+            CmsType::Typo3, CmsType::WordPress => [],
+        };
     }
 
     /**
