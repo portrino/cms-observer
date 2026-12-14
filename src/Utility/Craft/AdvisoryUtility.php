@@ -21,10 +21,20 @@ final class AdvisoryUtility
      */
     public static function mostSevere(array $advisories, string $version): ?Advisory
     {
-        $matches = array_filter($advisories, static fn (Advisory $advisory): bool => self::affects($advisory, $version));
+        return self::affecting($advisories, $version)[0] ?? null;
+    }
+
+    /**
+     * @param list<Advisory> $advisories of one package
+     *
+     * @return list<Advisory> most severe first
+     */
+    public static function affecting(array $advisories, string $version): array
+    {
+        $matches = array_values(array_filter($advisories, static fn (Advisory $advisory): bool => self::affects($advisory, $version)));
         usort($matches, static fn (Advisory $a, Advisory $b): int => $b->getSeverityRank() <=> $a->getSeverityRank());
 
-        return $matches[0] ?? null;
+        return $matches;
     }
 
     private static function affects(Advisory $advisory, string $version): bool

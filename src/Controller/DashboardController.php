@@ -134,6 +134,8 @@ class DashboardController extends AbstractController
             'newerCoreReleases' => $newerCoreReleases['inMajor'],
             'newerMajorCoreRelease' => $newerCoreReleases['newerMajor'],
             'newerMajorCoreReleases' => $coreVersionEvaluator->releasesInNewerMajors($site),
+            'coreAdvisories' => $coreVersionEvaluator->advisories($site),
+            'coreEndOfLife' => $coreVersionEvaluator->endOfLife($site),
             'upgradeCalculations' => $drafter->supports($site),
         ]);
     }

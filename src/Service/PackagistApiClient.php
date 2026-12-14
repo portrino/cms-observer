@@ -69,6 +69,19 @@ class PackagistApiClient
     }
 
     /**
+     * @return list<string> the names of every package of a vendor
+     */
+    public function packageNames(string $vendor): array
+    {
+        $response = $this->packagistClient->request('GET', 'https://packagist.org/packages/list.json', [
+            'headers' => $this->headers(),
+            'query' => ['vendor' => $vendor],
+        ]);
+
+        return array_values(array_filter($response->toArray()['packageNames'] ?? [], is_string(...)));
+    }
+
+    /**
      * Security advisories of the given packages; packages without any are missing.
      *
      * @param list<string> $packageNames

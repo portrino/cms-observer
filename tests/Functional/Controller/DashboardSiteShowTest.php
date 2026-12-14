@@ -6,13 +6,18 @@ namespace App\Tests\Functional\Controller;
 
 use App\Entity\CmsType;
 use App\Entity\Craft\Advisory as CraftAdvisory;
+use App\Entity\Craft\CoreRelease as CraftCoreRelease;
 use App\Entity\Craft\PluginVersion as CraftPluginVersion;
+use App\Entity\EndOfLifeRelease;
 use App\Entity\Organization;
 use App\Entity\PackageType;
 use App\Entity\Site;
 use App\Entity\SitePackage;
 use App\Entity\SiteReport;
+use App\Entity\Typo3\CoreAdvisory as Typo3CoreAdvisory;
+use App\Entity\Typo3\CoreRelease as Typo3CoreRelease;
 use App\Entity\Typo3\PackagistVersion;
+use App\Entity\Typo3\ReleaseType;
 use App\Entity\Typo3\TerExtensionVersion;
 use App\Entity\Wordpress\PluginVersion;
 use App\Service\Craft\SitePackageEvaluator as CraftSitePackageEvaluator;
@@ -90,6 +95,93 @@ class DashboardSiteShowTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $client->request('GET', '/projects/'.$site->getId().'/calculations/new?target=6');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testTheCoreSectionNamesTheAdvisoriesOfTheCraftVersion(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on']);
+        $client->loginUser($this->createUser('site-craft-core@example.test', 'Site Craft Core', 'password'));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $site = new Site('Craft Core Site', CmsType::Craft, 'https://craft-core.test', 'hash-craft-core');
+        $site->recordReport('5.12.5', '8.3.0', '10.11.0');
+        $entityManager->persist($site);
+        $entityManager->persist(new CraftAdvisory('PKSA-core-sqli', 'craftcms/cms', 'SQL injection via GraphQL arguments', 'https://github.com/craftcms/cms/security/advisories/GHSA-core-sqli', '>=5.0.0,<5.12.6', null, 'critical'));
+        $entityManager->persist(new CraftAdvisory('PKSA-core-old', 'craftcms/cms', 'Fixed long ago', 'https://github.com/craftcms/cms/security/advisories/GHSA-core-old', '>=5.0.0,<5.10.0', null, 'high'));
+        $entityManager->flush();
+
+        $client->request('GET', '/projects/'.$site->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#coreAccordionBody .alert-danger a[href="https://github.com/craftcms/cms/security/advisories/GHSA-core-sqli"]');
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'SQL injection via GraphQL arguments');
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'known vulnerability, severity critical.');
+        self::assertSelectorTextNotContains('#coreAccordionBody', 'Fixed long ago');
+    }
+
+    public function testTheCoreSectionNamesTheAdvisoriesOfTheTypo3Version(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on']);
+        $client->loginUser($this->createUser('site-typo3-core@example.test', 'Site TYPO3 Core', 'password'));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $site = new Site('TYPO3 Core Site', CmsType::Typo3, 'https://typo3-core.test', 'hash-typo3-core');
+        $site->recordReport('14.3.11', '8.3.0', '10.11.0');
+        $site->setCoreStatus(true, true, '14.3.12');
+        $entityManager->persist($site);
+        // the same version rated secure by get.typo3.org: no reason that contradicts the badge
+        $secure = new Site('TYPO3 Core Secure Site', CmsType::Typo3, 'https://typo3-core-secure.test', 'hash-typo3-core-secure');
+        $secure->recordReport('14.3.11', '8.3.0', '10.11.0');
+        $secure->setCoreStatus(false, true, '14.3.12');
+        $entityManager->persist($secure);
+        $entityManager->persist(new Typo3CoreAdvisory('CVE-2026-119623', 'TYPO3-CORE-SA-2026-027: Missing Authentication in Installer', 'https://news.typo3.com/security/advisory/typo3-core-sa-2026-027', '>=14.0.0,<14.3.12', 'CVE-2026-119623', 'critical', ['typo3/cms', 'typo3/cms-install']));
+        $entityManager->persist(new Typo3CoreAdvisory('CVE-2026-1', 'TYPO3-CORE-SA-2026-001: Fixed long ago', 'https://news.typo3.com/security/advisory/typo3-core-sa-2026-001', '>=14.0.0,<14.1.0', 'CVE-2026-1', 'high', ['typo3/cms-core']));
+        $entityManager->flush();
+
+        $client->request('GET', '/projects/'.$site->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#coreAccordionBody .alert-danger a[href="https://news.typo3.com/security/advisory/typo3-core-sa-2026-027"]');
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'known vulnerability, severity critical (CVE-2026-119623). Concerns typo3/cms-install.');
+        self::assertSelectorTextNotContains('#coreAccordionBody', 'Fixed long ago');
+
+        $client->request('GET', '/projects/'.$secure->getId());
+        self::assertSelectorNotExists('#coreAccordionBody .alert-danger');
+    }
+
+    public function testTheCoreSectionNamesTheSupportEnd(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on']);
+        $client->loginUser($this->createUser('site-core-eol@example.test', 'Site Core EOL', 'password'));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $typo3 = new Site('TYPO3 EOL Site', CmsType::Typo3, 'https://typo3-eol.test', 'hash-typo3-eol');
+        $typo3->recordReport('9.5.99', '8.3.0', '10.11.0');
+        $craft = new Site('Craft EOL Site', CmsType::Craft, 'https://craft-eol.test', 'hash-craft-eol');
+        $craft->recordReport('3.99.1', '8.3.0', '10.11.0');
+        $active = new Site('TYPO3 Active Site', CmsType::Typo3, 'https://typo3-active.test', 'hash-typo3-active');
+        $active->recordReport('99.4.1', '8.3.0', '10.11.0');
+        foreach ([$typo3, $craft, $active] as $site) {
+            $entityManager->persist($site);
+        }
+        $entityManager->persist(new Typo3CoreRelease('9.5.99', new \DateTimeImmutable('2023-01-01'), ReleaseType::Regular, '9.5.99', false, true, new \DateTimeImmutable('2023-09-30')));
+        // insecure by a later security release, not by its support end
+        $entityManager->persist(new Typo3CoreRelease('99.4.1', new \DateTimeImmutable('2026-01-01'), ReleaseType::Regular, '99.4.2', true, true, new \DateTimeImmutable('2099-04-30')));
+        $entityManager->persist(new CraftCoreRelease('3.99.1', '3.99.1', true, null));
+        if (null === $entityManager->getRepository(EndOfLifeRelease::class)->findOneBy(['product' => 'craft-cms', 'cycle' => '3'])) {
+            $entityManager->persist(new EndOfLifeRelease('craft-cms', '3', true, '3.9.15', 'https://endoflife.date/craft-cms'));
+        }
+        $entityManager->flush();
+
+        $client->request('GET', '/projects/'.$typo3->getId());
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'TYPO3 9: end of life since Sep 30, 2023, no more public security releases.');
+
+        $client->request('GET', '/projects/'.$craft->getId());
+        self::assertSelectorExists('#coreAccordionBody .alert-danger a[href="https://endoflife.date/craft-cms"]');
+        self::assertSelectorTextContains('#coreAccordionBody .alert-danger', 'end of life reached, no more public security releases.');
+
+        $client->request('GET', '/projects/'.$active->getId());
+        self::assertSelectorNotExists('#coreAccordionBody .alert-danger');
     }
 
     public function testHidesARejectedReportOnceItIsOld(): void
