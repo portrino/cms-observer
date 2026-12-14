@@ -24,21 +24,18 @@ class TerExtensionMetaRepository extends ServiceEntityRepository
     }
 
     /**
-     * Every extension key that's already had at least one sync run - lets
-     * the synchronizer prioritize never-synced keys over already-known ones.
-     * Least recently fetched first, so refreshes rotate through all keys.
+     * When each extension key that has had a sync run was last fetched, least recently fetched
+     * first, so refreshes rotate through all keys.
      *
-     * @return string[]
+     * @return array<string, \DateTimeImmutable>
      */
-    public function findAllExtensionKeys(): array
+    public function findFetchedAtByExtensionKey(): array
     {
-        return array_column(
-            $this->createQueryBuilder('m')
-                ->select('m.extensionKey')
-                ->orderBy('m.fetchedAt', 'ASC')
-                ->getQuery()
-                ->getScalarResult(),
-            'extensionKey',
-        );
+        $fetchedAt = [];
+        foreach ($this->findBy([], ['fetchedAt' => 'ASC']) as $meta) {
+            $fetchedAt[$meta->getExtensionKey()] = $meta->getFetchedAt();
+        }
+
+        return $fetchedAt;
     }
 }

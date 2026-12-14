@@ -24,8 +24,13 @@ class TerExtensionMeta
     #[ORM\Column]
     private ?int $id = null;
 
+    // the last TER sync of the key's versions
     #[ORM\Column]
     private \DateTimeImmutable $fetchedAt;
+
+    // the links change rarely, so they are fetched less often than the versions
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $linksFetchedAt;
 
     public function __construct(
         #[ORM\Column(length: 255, unique: true)]
@@ -38,6 +43,7 @@ class TerExtensionMeta
         private ?string $manualUrl,
     ) {
         $this->fetchedAt = new \DateTimeImmutable();
+        $this->linksFetchedAt = $this->fetchedAt;
     }
 
     public function update(?string $packagistUrl, ?string $repositoryUrl, ?string $manualUrl): void
@@ -46,6 +52,18 @@ class TerExtensionMeta
         $this->repositoryUrl = $repositoryUrl;
         $this->manualUrl = $manualUrl;
         $this->fetchedAt = new \DateTimeImmutable();
+        $this->linksFetchedAt = $this->fetchedAt;
+    }
+
+    /** The versions were synced, the links kept */
+    public function markFetched(): void
+    {
+        $this->fetchedAt = new \DateTimeImmutable();
+    }
+
+    public function getLinksFetchedAt(): ?\DateTimeImmutable
+    {
+        return $this->linksFetchedAt;
     }
 
     public function getId(): ?int

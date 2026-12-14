@@ -35,7 +35,7 @@ syncs. Each can also be run by hand, e.g. right after the installation:
 | `app:typo3:sync-core-releases` | every 6 hours | TYPO3 releases and their security/support status |
 | `app:typo3:sync-core-advisories` | hourly | Packagist security advisories of the TYPO3 core and its system extensions; a release they affect is insecure |
 | `app:typo3:sync-extension-advisories` | hourly | TYPO3 extension security advisories |
-| `app:typo3:sync-extension-versions` | every 15 minutes | TER versions of the reported extensions, 20 per run |
+| `app:typo3:sync-extension-versions` | every 15 minutes | TER versions of the reported extensions, 20 per run; each extension every 6 hours (its links every 7 days), right away after a new advisory of it. The TER allows about 100 requests an hour: a run it declines keeps what it got |
 | `app:typo3:sync-packagist-versions` | every 6 hours | Packagist versions of the reported TYPO3 packages |
 | `app:typo3:sync-breaking-commits` | hourly | the commits of those versions on GitHub, GitLab and Codeberg that mark breaking changes, 300 versions per run; GitHub only with `GITHUB_API_TOKEN` |
 | `app:wordpress:sync-core-releases` | every 6 hours | WordPress releases and which are insecure |

@@ -30,4 +30,23 @@ class ExtensionAdvisoryRepository extends ServiceEntityRepository
     {
         return $this->findBy(['extensionKey' => $extensionKey]);
     }
+
+    /**
+     * When the newest advisory of each extension key was stored: an advisory stored after the
+     * key's last TER sync may come with a fixed release, so the key is synced right away.
+     *
+     * @return array<string, \DateTimeImmutable>
+     */
+    public function findLatestByExtensionKey(): array
+    {
+        $latest = [];
+        foreach ($this->findAll() as $advisory) {
+            $key = $advisory->getExtensionKey();
+            if (!isset($latest[$key]) || $advisory->getUpdatedAt() > $latest[$key]) {
+                $latest[$key] = $advisory->getUpdatedAt();
+            }
+        }
+
+        return $latest;
+    }
 }
