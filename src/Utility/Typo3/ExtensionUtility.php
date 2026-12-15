@@ -119,6 +119,14 @@ final class ExtensionUtility
         return $allParseable ? false : null;
     }
 
+    /** Whether matchesAffectedVersions() understands every part of an advisory's "Affected Versions" */
+    public static function canReadAffectedVersions(string $affectedVersionsRaw): bool
+    {
+        $segments = StringUtility::trimExplode(',', $affectedVersionsRaw);
+
+        return [] !== $segments && array_all($segments, static fn (string $segment): bool => null !== self::matchesSegment($segment, '0'));
+    }
+
     private static function matchesSegment(string $segment, string $version): ?bool
     {
         if (1 === preg_match('/^([\d.]+)\s+and\s+below$/i', $segment, $matches)) {

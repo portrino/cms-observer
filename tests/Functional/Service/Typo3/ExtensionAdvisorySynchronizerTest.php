@@ -9,6 +9,7 @@ use App\Repository\Typo3\ExtensionAdvisoryRepository;
 use App\Service\Typo3\ExtensionAdvisorySynchronizer;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -27,9 +28,10 @@ class ExtensionAdvisorySynchronizerTest extends KernelTestCase
             new MockHttpClient(static fn (string $method, string $requested): MockResponse => new MockResponse($requested === $url ? $page : $feed)),
             static::getContainer()->get(EntityManagerInterface::class),
             $repository,
+            new NullLogger(),
         );
 
-        self::assertSame(1, $synchronizer->sync());
+        self::assertSame(['synced' => 1, 'unreadable' => []], $synchronizer->sync());
 
         $advisory = $repository->findOneByAdvisoryId('TYPO3-EXT-SA-2099-001');
         self::assertInstanceOf(ExtensionAdvisory::class, $advisory);

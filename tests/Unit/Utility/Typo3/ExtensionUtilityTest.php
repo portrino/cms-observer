@@ -75,6 +75,13 @@ class ExtensionUtilityTest extends TestCase
         yield 'blank/whitespace-only segments are ignored, not treated as unrecognized' => [' , 10.9.2 and below , ', '10.9.2', true];
     }
 
+    public function testSaysWhetherEveryPartOfTheAffectedVersionsIsReadable(): void
+    {
+        self::assertTrue(ExtensionUtility::canReadAffectedVersions('9.4.1 and below, 10.0.0-10.0.4, 11.0.0, 12.0.0 and above'));
+        self::assertFalse(ExtensionUtility::canReadAffectedVersions('10.9.2 and below, all versions of 11'));
+        self::assertFalse(ExtensionUtility::canReadAffectedVersions(''));
+    }
+
     /**
      * @return iterable<string, array{string, bool}>
      */

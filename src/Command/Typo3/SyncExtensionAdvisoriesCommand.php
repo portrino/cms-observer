@@ -33,10 +33,12 @@ class SyncExtensionAdvisoriesCommand extends AbstractSyncCommand
 
     protected function syncAndEvaluate(): string
     {
-        $newAdvisories = $this->synchronizer->sync();
+        ['synced' => $newAdvisories, 'unreadable' => $unreadable] = $this->synchronizer->sync();
 
         $packages = $this->sitePackageRepository->findByPackageType(PackageType::Typo3CmsExtension);
         $this->advisoryEvaluator->evaluateAll($packages);
+
+        self::failOnFormatChange($unreadable);
 
         return sprintf(
             'Synced %d new advisories and re-evaluated %d reported extensions.',

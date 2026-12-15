@@ -6,8 +6,11 @@ namespace App\Service\Typo3;
 
 use App\Entity\Typo3\ExtensionAdvisory;
 use App\Repository\Typo3\ExtensionAdvisoryRepository;
+use App\Utility\Typo3\ExtensionUtility;
 use Doctrine\ORM\EntityManagerInterface;
 use Dom\HTMLDocument;
+use Psr\Log\LoggerInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -19,10 +22,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * ponytail: HTML-scrapes the detail page for the "Component"/"Affected
  * Versions"/"Severity" list items since no structured API exists. This is
  * confirmed against several real advisories but will break if TYPO3 renames
- * these labels or drops the list - if sync starts silently finding 0 new
- * advisories, check fields() first. The RSS feed itself is also just a rolling recent
- * window (~30 items), not full history, so old advisories predating first
- * sync are never backfilled.
+ * these labels or drops the list - the log then names the advisories it can't
+ * read, and from three on the sync fails; check fields() first. The RSS feed
+ * itself is also just a rolling recent window (~30 items), not full history, so
+ * old advisories predating first sync are never backfilled.
  */
 class ExtensionAdvisorySynchronizer
 {
@@ -32,42 +35,36 @@ class ExtensionAdvisorySynchronizer
         private readonly HttpClientInterface $httpClient,
         private readonly EntityManagerInterface $entityManager,
         private readonly ExtensionAdvisoryRepository $repository,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
     /**
-     * @return int number of newly-synced advisories
+     * @return array{synced: int, unreadable: list<string>} number of newly-synced advisories, ids of the ones in the feed that can't be matched
      */
-    public function sync(): int
+    public function sync(): array
     {
         $synced = 0;
+        $unreadable = [];
 
         foreach ($this->fetchExtensionAdvisoryItems() as $item) {
-            if (null !== $this->repository->findOneByAdvisoryId($item['advisoryId'])) {
-                continue;
+            $advisory = $this->repository->findOneByAdvisoryId($item['advisoryId']) ?? $this->fetchAdvisory($item);
+            // a stored one too, or only the first run would report it
+            if (null === $advisory || !ExtensionUtility::canReadAffectedVersions($advisory->getAffectedVersionsRaw())) {
+                $unreadable[] = $item['advisoryId'];
             }
-
-            $details = $this->fetchAdvisoryDetails($item['url']);
-            if (null === $details) {
-                continue;
+            if (null !== $advisory && null === $advisory->getId()) {
+                $this->entityManager->persist($advisory);
+                ++$synced;
             }
-
-            $this->entityManager->persist(new ExtensionAdvisory(
-                advisoryId: $item['advisoryId'],
-                extensionKey: $details['extensionKey'],
-                title: $item['title'],
-                url: $item['url'],
-                publishedAt: $item['publishedAt'],
-                affectedVersionsRaw: $details['affectedVersionsRaw'],
-                severity: $details['severity'],
-                cveIds: $details['cveIds'],
-            ));
-            ++$synced;
         }
 
         $this->entityManager->flush();
+        if ([] !== $unreadable) {
+            $this->logger->error('Cannot read the TYPO3 extension advisories {ids}', ['ids' => implode(', ', $unreadable)]);
+        }
 
-        return $synced;
+        return ['synced' => $synced, 'unreadable' => $unreadable];
     }
 
     /**
@@ -76,10 +73,10 @@ class ExtensionAdvisorySynchronizer
     private function fetchExtensionAdvisoryItems(): array
     {
         $xml = $this->httpClient->request('GET', self::FEED_URL)->getContent();
-        $rss = simplexml_load_string($xml);
+        $rss = simplexml_load_string($xml, options: LIBXML_NOERROR | LIBXML_NOWARNING);
 
-        if (false === $rss) {
-            return [];
+        if (false === $rss || !isset($rss->channel->item)) {
+            throw new \RuntimeException(sprintf('No advisories in the feed %s, did its format change?', self::FEED_URL));
         }
 
         $items = [];
@@ -102,6 +99,31 @@ class ExtensionAdvisorySynchronizer
         }
 
         return $items;
+    }
+
+    /**
+     * @param array{advisoryId: string, title: string, url: string, publishedAt: \DateTimeImmutable} $item
+     */
+    private function fetchAdvisory(array $item): ?ExtensionAdvisory
+    {
+        try {
+            $details = $this->fetchAdvisoryDetails($item['url']);
+        } catch (HttpExceptionInterface $exception) {
+            // one unreachable page must not hold back the other advisories
+            $this->logger->error('Cannot fetch the TYPO3 extension advisory {url}: {message}', ['url' => $item['url'], 'message' => $exception->getMessage()]);
+            $details = null;
+        }
+
+        return null === $details ? null : new ExtensionAdvisory(
+            advisoryId: $item['advisoryId'],
+            extensionKey: $details['extensionKey'],
+            title: $item['title'],
+            url: $item['url'],
+            publishedAt: $item['publishedAt'],
+            affectedVersionsRaw: $details['affectedVersionsRaw'],
+            severity: $details['severity'],
+            cveIds: $details['cveIds'],
+        );
     }
 
     /**
