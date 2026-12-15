@@ -62,6 +62,7 @@ class ExtensionUtilityTest extends TestCase
         yield 'inclusive range - inside' => ['11.0.0 - 12.6.0', '11.5.0', true];
         yield 'inclusive range - below' => ['11.0.0 - 12.6.0', '10.9.9', false];
         yield 'inclusive range - above' => ['11.0.0 - 12.6.0', '12.6.1', false];
+        yield 'inclusive range - without spaces' => ['13.0.0-13.0.2', '13.0.2', true];
 
         yield 'multiple segments - matches the second' => ['10.9.2 and below, 13.0.0 - 13.2.0', '13.1.0', true];
         yield 'multiple segments - matches neither' => ['10.9.2 and below, 13.0.0 - 13.2.0', '11.5.0', false];
