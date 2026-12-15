@@ -12,7 +12,9 @@ use App\Repository\SitePackageRepository;
 use App\Service\Craft\AdvisorySynchronizer;
 use App\Service\Craft\CoreReleaseSynchronizer;
 use App\Service\PackagistApiClient;
+use App\Service\SourceEntries;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -79,7 +81,7 @@ class CoreReleaseSynchronizerTest extends KernelTestCase
             : new JsonMockResponse(['advisories' => $this->advisories]));
 
         $container = static::getContainer();
-        $api = new PackagistApiClient($http, 'https://observer.test', '');
+        $api = new PackagistApiClient($http, new SourceEntries(new NullLogger()), 'https://observer.test', '');
         $entityManager = $container->get(EntityManagerInterface::class);
         $core = new CoreReleaseSynchronizer($api, $container->get(CoreReleaseRepository::class), $container->get(AdvisoryRepository::class), $container->get(EndOfLifeReleaseRepository::class), $entityManager);
 

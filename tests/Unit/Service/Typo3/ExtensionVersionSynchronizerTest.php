@@ -37,7 +37,7 @@ class ExtensionVersionSynchronizerTest extends TestCase
 
         $synced = $this->synchronizer([...$alreadySyncedKeys, ...$neverSyncedKeys], self::fetched($alreadySyncedKeys, '-7 hours'))->sync();
 
-        self::assertSame(20, $synced);
+        self::assertSame(20, $synced['synced']);
         foreach ($neverSyncedKeys as $key) {
             self::assertContains($key, $this->processedKeys, sprintf('Never-synced key "%s" should have been processed this run.', $key));
         }
@@ -127,7 +127,7 @@ class ExtensionVersionSynchronizerTest extends TestCase
         $apiClient->method('getExtensionMeta')->willThrowException(new \LogicException('links are fresh'));
         $fetchedAt = $meta->getFetchedAt();
 
-        self::assertSame(1, new ExtensionVersionSynchronizer($apiClient, self::packages(['news']), self::createStub(TerExtensionVersionRepository::class), $metaRepository, self::advisories([]), self::createStub(EntityManagerInterface::class), new MockClock('+1 day'))->sync());
+        self::assertSame(1, new ExtensionVersionSynchronizer($apiClient, self::packages(['news']), self::createStub(TerExtensionVersionRepository::class), $metaRepository, self::advisories([]), self::createStub(EntityManagerInterface::class), new MockClock('+1 day'))->sync()['synced']);
         self::assertGreaterThanOrEqual($fetchedAt, $meta->getFetchedAt());
     }
 
@@ -150,9 +150,19 @@ class ExtensionVersionSynchronizerTest extends TestCase
 
         $synced = new ExtensionVersionSynchronizer($apiClient, self::packages(['first', 'second', 'third']), self::createStub(TerExtensionVersionRepository::class), self::metas([]), self::advisories([]), $entityManager, new MockClock(self::NOW))->sync();
 
-        self::assertSame(1, $synced);
+        self::assertSame(['synced' => 1, 'unreadable' => []], $synced);
         self::assertSame(['first'], $this->processedKeys);
         self::assertTrue($flushed);
+    }
+
+    public function testAnExtensionWithUnreadableVersionsDoesNotHoldBackTheOthers(): void
+    {
+        $apiClient = self::createStub(TerExtensionApiClient::class);
+        $apiClient->method('getVersionHistory')->willReturnCallback(static fn (string $key): array => 'odd' === $key ? throw new \UnexpectedValueException() : []);
+
+        $result = new ExtensionVersionSynchronizer($apiClient, self::packages(['odd', 'news']), self::createStub(TerExtensionVersionRepository::class), self::metas([]), self::advisories([]), self::createStub(EntityManagerInterface::class), new MockClock(self::NOW))->sync();
+
+        self::assertSame(['synced' => 1, 'unreadable' => ['odd']], $result);
     }
 
     public function testARunTheTerDeclinesRightAwayFails(): void

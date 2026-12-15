@@ -15,7 +15,9 @@ use App\Repository\SitePackageRepository;
 use App\Service\Craft\AdvisorySynchronizer;
 use App\Service\Craft\CoreReleaseSynchronizer;
 use App\Service\PackagistApiClient;
+use App\Service\SourceEntries;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -43,6 +45,15 @@ class AdvisorySynchronizerTest extends KernelTestCase
         $stored = static::getContainer()->get(AdvisoryRepository::class)->findByPackageName('nystudio107/craft-seomatic');
         self::assertSame(['PKSA-seo-1'], array_map(static fn (Advisory $a): string => $a->getAdvisoryId(), $stored));
         self::assertSame('<3.4.12', $stored[0]->getAffectedVersions());
+
+        // one unreadable entry: nothing counts as withdrawn
+        $this->advisories = ['nystudio107/craft-seomatic' => [['affectedVersions' => null] + self::advisory('PKSA-seo-1', ''), self::advisory('PKSA-seo-3', '<3.0.0')]];
+        $advisorySynchronizer->sync();
+        self::assertSame('<3.4.12', static::getContainer()->get(AdvisoryRepository::class)->findOneBy(['advisoryId' => 'PKSA-seo-1'])?->getAffectedVersions());
+
+        $this->advisories = [];
+        $this->expectException(\UnexpectedValueException::class);
+        $advisorySynchronizer->sync();
     }
 
     /**
@@ -56,7 +67,7 @@ class AdvisorySynchronizerTest extends KernelTestCase
     private function synchronizer(): AdvisorySynchronizer
     {
         $container = static::getContainer();
-        $api = new PackagistApiClient(new MockHttpClient(fn (): JsonMockResponse => new JsonMockResponse(['advisories' => $this->advisories])), 'https://observer.test', '');
+        $api = new PackagistApiClient(new MockHttpClient(fn (): JsonMockResponse => new JsonMockResponse(['advisories' => $this->advisories])), new SourceEntries(new NullLogger()), 'https://observer.test', '');
         $entityManager = $container->get(EntityManagerInterface::class);
         $core = new CoreReleaseSynchronizer($api, $container->get(CoreReleaseRepository::class), $container->get(AdvisoryRepository::class), $container->get(EndOfLifeReleaseRepository::class), $entityManager);
 

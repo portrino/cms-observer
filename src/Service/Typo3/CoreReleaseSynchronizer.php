@@ -7,6 +7,7 @@ namespace App\Service\Typo3;
 use App\Entity\Typo3\CoreRelease;
 use App\Entity\Typo3\ReleaseType;
 use App\Repository\Typo3\CoreReleaseRepository;
+use App\Service\SourceEntries;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -33,6 +34,7 @@ class CoreReleaseSynchronizer
         private readonly HttpClientInterface $httpClient,
         private readonly EntityManagerInterface $entityManager,
         private readonly CoreReleaseRepository $repository,
+        private readonly SourceEntries $sourceEntries,
     ) {
     }
 
@@ -79,7 +81,17 @@ class CoreReleaseSynchronizer
      */
     private function fetchReleases(): array
     {
-        return $this->httpClient->request('GET', self::RELEASES_URL)->toArray();
+        $releases = $this->sourceEntries->readable(
+            'get.typo3.org (releases)',
+            $this->httpClient->request('GET', self::RELEASES_URL)->toArray(),
+            static fn (mixed $release): bool => isset($release['version'], $release['date'], $release['type']),
+        );
+        // renamed, the earlier releases would no longer be insecure
+        if (!in_array(ReleaseType::Security->value, array_column($releases, 'type'), true)) {
+            throw new \UnexpectedValueException('No security release in the response of get.typo3.org, did its format change? The known data is kept.');
+        }
+
+        return $releases;
     }
 
     /**
@@ -95,17 +107,17 @@ class CoreReleaseSynchronizer
      */
     private function fetchMajors(): array
     {
-        $data = $this->httpClient->request('GET', self::MAJORS_URL)->toArray();
+        $data = $this->sourceEntries->readable(
+            'get.typo3.org (majors)',
+            $this->httpClient->request('GET', self::MAJORS_URL)->toArray(),
+            static fn (mixed $major): bool => isset($major['version'], $major['maintained_until']),
+        );
         $majors = [];
 
         foreach ($data as $major) {
-            if (!isset($major['version'])) {
-                continue;
-            }
-
             $key = number_format((float) $major['version'], 1, '.', '');
             $majors[$key] = [
-                'maintainedUntil' => isset($major['maintained_until']) ? new \DateTimeImmutable((string) $major['maintained_until']) : null,
+                'maintainedUntil' => new \DateTimeImmutable((string) $major['maintained_until']),
                 'eltsUntil' => isset($major['elts_until']) ? new \DateTimeImmutable((string) $major['elts_until']) : null,
                 // the major's release_date is the one of its LTS version
                 'ltsReleaseDate' => isset($major['release_date']) ? new \DateTimeImmutable((string) $major['release_date']) : null,

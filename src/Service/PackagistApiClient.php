@@ -23,6 +23,7 @@ class PackagistApiClient
 
     public function __construct(
         private readonly HttpClientInterface $packagistClient,
+        private readonly SourceEntries $sourceEntries,
         #[Autowire(env: 'DEFAULT_URI')]
         private readonly string $observerUrl,
         #[Autowire(env: 'PACKAGIST_CONTACT_EMAIL')]
@@ -84,26 +85,59 @@ class PackagistApiClient
     /**
      * Security advisories of the given packages; packages without any are missing.
      *
+     * @param list<string>           $packageNames
+     * @param non-empty-list<string> $requiredFields an advisory without one of them is skipped
+     *
+     * @return array{advisories: array<string, list<array<string, mixed>>>, complete: bool} keyed by package name; incomplete when one was skipped, so a missing one may not be withdrawn
+     *
+     * @throws \UnexpectedValueException if there are none: the packages asked for include a core, which always has some
+     */
+    public function advisories(array $packageNames, array $requiredFields = ['advisoryId', 'affectedVersions']): array
+    {
+        $entries = $this->advisoryEntries($packageNames);
+        $readable = $this->sourceEntries->readable('the Packagist advisories', $entries, static fn (array $entry): bool => is_array($entry['advisory'])
+            && array_all($requiredFields, static fn (string $field): bool => is_string($entry['advisory'][$field] ?? null) && '' !== trim($entry['advisory'][$field])));
+        $advisories = [];
+        foreach ($readable as ['package' => $packageName, 'advisory' => $advisory]) {
+            $advisories[$packageName][] = $advisory;
+        }
+
+        return ['advisories' => $advisories, 'complete' => count($readable) === count($entries)];
+    }
+
+    /**
      * @param list<string> $packageNames
      *
-     * @return array<string, list<array<string, mixed>>> keyed by package name
+     * @return list<array{package: string, advisory: mixed}>
      */
-    public function advisories(array $packageNames): array
+    private function advisoryEntries(array $packageNames): array
     {
-        $advisories = [];
+        $entries = [];
         foreach (array_chunk(array_values(array_unique($packageNames)), self::ADVISORY_PACKAGES_PER_REQUEST) as $chunk) {
-            $response = $this->packagistClient->request('GET', 'https://packagist.org/api/security-advisories/', [
-                'headers' => $this->headers(),
-                'query' => ['packages' => $chunk],
-            ]);
-            foreach ($response->toArray()['advisories'] ?? [] as $packageName => $list) {
-                if (is_string($packageName) && is_array($list) && [] !== $list) {
-                    $advisories[$packageName] = array_values(array_filter($list, is_array(...)));
+            foreach ($this->requestAdvisories($chunk) as $packageName => $list) {
+                foreach ((array) $list as $advisory) {
+                    $entries[] = ['package' => (string) $packageName, 'advisory' => $advisory];
                 }
             }
         }
 
-        return $advisories;
+        return $entries;
+    }
+
+    /**
+     * @param list<string> $packageNames
+     *
+     * @return array<mixed>
+     */
+    private function requestAdvisories(array $packageNames): array
+    {
+        $advisories = $this->packagistClient->request('GET', 'https://packagist.org/api/security-advisories/', [
+            'headers' => $this->headers(),
+            'query' => ['packages' => $packageNames],
+        ])->toArray()['advisories'] ?? null;
+
+        // not even an empty list: the advisories of these packages are unknown, not withdrawn
+        return is_array($advisories) ? $advisories : throw new \UnexpectedValueException('No advisories in a response of Packagist, did its format change? The known data is kept.');
     }
 
     /**

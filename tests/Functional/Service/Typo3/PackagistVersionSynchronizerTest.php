@@ -15,9 +15,11 @@ use App\Repository\SitePackageRepository;
 use App\Repository\Typo3\CoreReleaseRepository;
 use App\Repository\Typo3\PackagistVersionRepository;
 use App\Service\PackagistApiClient;
+use App\Service\SourceEntries;
 use App\Service\Typo3\ExtensionVersionCatalog;
 use App\Service\Typo3\PackagistVersionSynchronizer;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -56,7 +58,7 @@ class PackagistVersionSynchronizerTest extends KernelTestCase
         });
         $container = static::getContainer();
         $synchronizer = new PackagistVersionSynchronizer(
-            new PackagistApiClient($http, 'https://observer.test', ''),
+            new PackagistApiClient($http, new SourceEntries(new NullLogger()), 'https://observer.test', ''),
             $container->get(PackagistVersionRepository::class),
             $container->get(SitePackageRepository::class),
             $entityManager,

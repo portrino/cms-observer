@@ -59,6 +59,10 @@ once per outage. If the worker itself stopped, no mail can go out, only the
 badge shows it. The page also shows the server time and warns when the worker
 runs in another timezone than the web server.
 
+A sync skips single entries of a source it can't read and logs them. Only when
+many or all of them are unreadable, so the source probably changed its format,
+the run counts as failed. The last good data stays.
+
 ![The status page with one overdue sync](images/status.png)
 
 Wordfence rate-limits strictly, so don't run its sync repeatedly by hand. A

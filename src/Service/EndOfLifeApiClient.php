@@ -16,6 +16,7 @@ class EndOfLifeApiClient
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
+        private readonly SourceEntries $sourceEntries,
     ) {
     }
 
@@ -24,10 +25,12 @@ class EndOfLifeApiClient
      */
     public function fetchProduct(string $product): array
     {
-        $result = $this->httpClient->request('GET', self::BASE_URL."/products/{$product}")->toArray()['result'];
+        $result = $this->httpClient->request('GET', self::BASE_URL."/products/{$product}")->toArray()['result'] ?? [];
+        // without isEol an unsupported cycle would count as supported
+        $releases = $this->sourceEntries->readable('endoflife.date for '.$product, is_array($result['releases'] ?? null) ? $result['releases'] : [], static fn (mixed $release): bool => isset($release['name'], $release['isEol']));
 
         $cycles = [];
-        foreach ($result['releases'] as $release) {
+        foreach ($releases as $release) {
             if (!isset($release['latest']['name'])) {
                 continue;
             }

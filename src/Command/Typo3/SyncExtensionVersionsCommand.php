@@ -33,10 +33,12 @@ class SyncExtensionVersionsCommand extends AbstractSyncCommand
 
     protected function syncAndEvaluate(): string
     {
-        $syncedKeys = $this->synchronizer->sync();
+        ['synced' => $syncedKeys, 'unreadable' => $unreadable] = $this->synchronizer->sync();
 
         $packages = $this->sitePackageRepository->findByPackageType(PackageType::Typo3CmsExtension);
         $this->terEvaluator->evaluateAll($packages);
+
+        self::failOnFormatChange($unreadable);
 
         return sprintf(
             'Synced version history for %d extension key(s) via TER and re-evaluated %d reported extensions.',

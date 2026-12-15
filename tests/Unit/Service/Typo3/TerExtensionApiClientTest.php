@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Service\Typo3;
 
+use App\Service\SourceEntries;
 use App\Service\Typo3\TerExtensionApiClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -20,13 +22,28 @@ class TerExtensionApiClientTest extends TestCase
     #[DataProvider('versions')]
     public function testTypo3VersionsComeFromTheDependency(array $typo3Versions, ?string $dependency, ?string $expected): void
     {
-        $version = ['number' => '1.0.0', 'description' => '', 'typo3_versions' => $typo3Versions];
+        $version = ['number' => '1.0.0', 'description' => '', 'review_state' => 0, 'typo3_versions' => $typo3Versions];
         if (null !== $dependency) {
             $version['dependencies'] = ['typo3' => $dependency];
         }
-        $client = new TerExtensionApiClient(new MockHttpClient(new MockResponse(json_encode([[$version]], \JSON_THROW_ON_ERROR))));
+        $client = new TerExtensionApiClient(new MockHttpClient(new MockResponse(json_encode([[$version]], \JSON_THROW_ON_ERROR))), new SourceEntries(new NullLogger()));
 
         self::assertSame($expected, $client->getVersionHistory('ext')[0]['typo3Versions']);
+    }
+
+    public function testAVersionWithoutItsReviewStateIsSkippedInsteadOfSecure(): void
+    {
+        $insecure = ['number' => '1.0.0', 'description' => '', 'review_state' => -1];
+        $unknown = ['number' => '1.0.1', 'description' => ''];
+        $client = new TerExtensionApiClient(new MockHttpClient([
+            new MockResponse(json_encode([[$insecure, $unknown]], \JSON_THROW_ON_ERROR)),
+            new MockResponse(json_encode([[$unknown]], \JSON_THROW_ON_ERROR)),
+        ]), new SourceEntries(new NullLogger()));
+
+        self::assertSame(['1.0.0' => true], array_column($client->getVersionHistory('ext'), 'insecure', 'version'));
+
+        $this->expectException(\UnexpectedValueException::class);
+        $client->getVersionHistory('ext');
     }
 
     /**

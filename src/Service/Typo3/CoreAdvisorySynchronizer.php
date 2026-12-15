@@ -38,9 +38,20 @@ class CoreAdvisorySynchronizer
             $this->apiClient->packageNames(self::VENDOR),
             static fn (string $name): bool => 'typo3/cms' === $name || str_starts_with($name, 'typo3/cms-'),
         ));
-        $merged = self::merge($this->apiClient->advisories($packageNames));
-        $this->store($merged);
-        $this->rateReleases(array_unique(array_column($merged, 'affectedVersions')));
+        ['advisories' => $advisories, 'complete' => $complete] = $this->apiClient->advisories($packageNames, ['title', 'link', 'affectedVersions']);
+        $merged = self::merge($advisories);
+        $unlisted = $this->store($merged);
+        $affectedVersions = array_column($merged, 'affectedVersions');
+        if ($complete) {
+            // withdrawn upstream
+            foreach ($unlisted as $withdrawn) {
+                $this->entityManager->remove($withdrawn);
+            }
+        } else {
+            // maybe just the unreadable one: it stays and still counts
+            $affectedVersions = [...$affectedVersions, ...array_map(static fn (CoreAdvisory $advisory): string => $advisory->getAffectedVersions(), array_values($unlisted))];
+        }
+        $this->rateReleases(array_unique($affectedVersions));
         $this->entityManager->flush();
 
         return count($merged);
@@ -48,8 +59,10 @@ class CoreAdvisorySynchronizer
 
     /**
      * @param array<string, array{title: string, link: string, affectedVersions: string, cve: ?string, severity: ?string, packageNames: list<string>}> $merged by advisory key
+     *
+     * @return array<string, CoreAdvisory> the known advisories that aren't listed any more
      */
-    private function store(array $merged): void
+    private function store(array $merged): array
     {
         $known = [];
         foreach ($this->repository->findAll() as $advisory) {
@@ -73,10 +86,8 @@ class CoreAdvisorySynchronizer
             $advisory->rekey($key);
             $advisory->update($data['title'], $data['link'], $data['affectedVersions'], $data['cve'], $data['severity'], $data['packageNames']);
         }
-        // withdrawn upstream
-        foreach ($known as $withdrawn) {
-            $this->entityManager->remove($withdrawn);
-        }
+
+        return $known;
     }
 
     /**

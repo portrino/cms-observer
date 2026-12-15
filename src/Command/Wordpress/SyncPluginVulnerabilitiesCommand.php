@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command\Wordpress;
 
+use App\Command\IncompleteSyncException;
 use App\Entity\PackageType;
 use App\Repository\SitePackageRepository;
 use App\Service\SecurityNotifier;
@@ -61,10 +62,6 @@ class SyncPluginVulnerabilitiesCommand extends Command
             return Command::FAILURE;
         }
 
-        if ($stats['deletionSkipped']) {
-            $io->warning('The Wordfence feed had less than half of the stored records, so none were removed. Check the feed if this repeats.');
-        }
-
         $packages = [
             ...$this->sitePackageRepository->findByPackageType(PackageType::WordpressPlugin),
             ...$this->sitePackageRepository->findByPackageType(PackageType::WordpressTheme),
@@ -72,6 +69,13 @@ class SyncPluginVulnerabilitiesCommand extends Command
         $this->wordpressEvaluator->evaluateAll($packages);
         $this->entityManager->flush();
         $this->securityNotifier->flush();
+
+        if ($stats['deletionSkipped']) {
+            throw new IncompleteSyncException('The Wordfence feed had no records or less than half of the stored ones, so none were removed.');
+        }
+        if ($stats['unreadable'] > $stats['entries'] / 2) {
+            throw new IncompleteSyncException('Most Wordfence records have no readable version ranges, did the format of the feed change? The known data is kept.');
+        }
 
         $io->success(sprintf(
             'Synced Wordfence vulnerabilities (%d new, %d updated, %d removed) and re-evaluated %d reported plugins and themes.',

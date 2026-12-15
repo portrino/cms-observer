@@ -12,7 +12,9 @@ use App\Repository\Craft\PluginVersionRepository;
 use App\Repository\SitePackageRepository;
 use App\Service\Craft\PluginVersionSynchronizer;
 use App\Service\PackagistApiClient;
+use App\Service\SourceEntries;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -31,7 +33,7 @@ class PluginVersionSynchronizerTest extends KernelTestCase
             ? new MockResponse((string) file_get_contents(__DIR__.'/../../../Fixtures/Packagist/craft-seomatic.json'))
             : new MockResponse('', ['http_code' => 404]));
         $container = static::getContainer();
-        $synchronizer = new PluginVersionSynchronizer(new PackagistApiClient($http, 'https://observer.test', ''), $container->get(PluginVersionRepository::class), $container->get(SitePackageRepository::class), $entityManager);
+        $synchronizer = new PluginVersionSynchronizer(new PackagistApiClient($http, new SourceEntries(new NullLogger()), 'https://observer.test', ''), $container->get(PluginVersionRepository::class), $container->get(SitePackageRepository::class), $entityManager);
 
         self::assertSame(1, $synchronizer->sync(), 'the private plugin is unknown to Packagist');
         self::assertSame(1, $synchronizer->sync(), 'a second run updates instead of duplicating');

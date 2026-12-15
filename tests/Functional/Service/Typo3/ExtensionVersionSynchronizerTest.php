@@ -59,6 +59,6 @@ class ExtensionVersionSynchronizerTest extends KernelTestCase
         self::assertSame(['advised_ext'], $processedKeys);
 
         // its sync is newer than the advisory now
-        self::assertSame(0, $synchronizer->sync());
+        self::assertSame(0, $synchronizer->sync()['synced']);
     }
 }

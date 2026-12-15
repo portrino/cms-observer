@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service;
 
 use App\Service\PackagistApiClient;
+use App\Service\SourceEntries;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -40,7 +42,7 @@ class PackagistApiClientTest extends TestCase
     public function testFetchesTheAdvisoriesOfSeveralPackagesAtOnce(): void
     {
         $advisories = $this->client(new MockResponse((string) file_get_contents(self::FIXTURES.'security-advisories.json')))
-            ->advisories(['nystudio107/craft-seomatic', 'craftcms/cms', 'craftcms/cms']);
+            ->advisories(['nystudio107/craft-seomatic', 'craftcms/cms', 'craftcms/cms'])['advisories'];
 
         self::assertCount(7, $advisories['nystudio107/craft-seomatic']);
         self::assertSame('<3.4.11', $advisories['nystudio107/craft-seomatic'][0]['affectedVersions']);
@@ -50,7 +52,7 @@ class PackagistApiClientTest extends TestCase
 
     public function testNamesTheObserverAndItsContactInTheUserAgent(): void
     {
-        $this->client(new MockResponse('{"advisories":[]}'))->advisories(['craftcms/cms']);
+        $this->client(new MockResponse((string) file_get_contents(self::FIXTURES.'security-advisories.json')))->advisories(['craftcms/cms']);
 
         self::assertContains('User-Agent: CMS Observer (+https://observer.example.com; mailto:ops@example.com)', $this->requests[0]['headers']);
     }
@@ -63,6 +65,6 @@ class PackagistApiClientTest extends TestCase
             return $response;
         });
 
-        return new PackagistApiClient($http, 'https://observer.example.com', 'ops@example.com');
+        return new PackagistApiClient($http, new SourceEntries(new NullLogger()), 'https://observer.example.com', 'ops@example.com');
     }
 }

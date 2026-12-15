@@ -10,8 +10,10 @@ use App\Entity\Typo3\ReleaseType;
 use App\Repository\Typo3\CoreAdvisoryRepository;
 use App\Repository\Typo3\CoreReleaseRepository;
 use App\Service\PackagistApiClient;
+use App\Service\SourceEntries;
 use App\Service\Typo3\CoreAdvisorySynchronizer;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -97,10 +99,40 @@ class CoreAdvisorySynchronizerTest extends KernelTestCase
         self::assertTrue($sprint->isInsecure());
         self::assertFalse($fixed->isInsecure());
 
-        // withdrawn: get.typo3.org alone decides again
-        $this->advisories = [];
+        // withdrawn: get.typo3.org alone decides again; the core always has some other advisory
+        $this->advisories = ['typo3/cms-core' => [self::advisory('PKSA-old', 'An old one', 'https://github.com/advisories/GHSA-old', '<4.0.0', null, 'low')]];
         $synchronizer->sync();
         self::assertFalse($sprint->isInsecure());
+    }
+
+    public function testABrokenAnswerKeepsTheKnownAdvisories(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($release = new CoreRelease('98.2.0', new \DateTimeImmutable('2026-06-01'), ReleaseType::Regular, '98.2.0', true, false, new \DateTimeImmutable('2099-01-01')));
+        $entityManager->flush();
+        $synchronizer = $this->synchronizer();
+        $known = self::advisory('PKSA-1', 'Known', 'https://github.com/advisories/GHSA-1', '>=98.0.0,<98.4.2', 'CVE-2099-1', 'high');
+        $this->advisories = ['typo3/cms-core' => [$known]];
+        $synchronizer->sync();
+
+        // one unreadable entry: the others are synced, but a missing one may be just that one
+        $broken = ['affectedVersions' => null] + $known;
+        $this->advisories = ['typo3/cms-core' => [$broken, self::advisory('PKSA-2', 'New', 'https://github.com/advisories/GHSA-2', '<4.0.0', 'CVE-2099-2', 'low')]];
+        $synchronizer->sync();
+        self::assertCount(2, static::getContainer()->get(CoreAdvisoryRepository::class)->findAll());
+        self::assertTrue($release->isInsecure());
+
+        // all unreadable, or none at all
+        foreach ([['typo3/cms-core' => [$broken]], []] as $answer) {
+            $this->advisories = $answer;
+            try {
+                $synchronizer->sync();
+                self::fail('The sync must stop.');
+            } catch (\UnexpectedValueException) {
+                self::assertCount(2, static::getContainer()->get(CoreAdvisoryRepository::class)->findAll());
+                self::assertTrue($release->isInsecure());
+            }
+        }
     }
 
     /**
@@ -124,6 +156,6 @@ class CoreAdvisorySynchronizerTest extends KernelTestCase
             return new JsonMockResponse(['advisories' => $this->advisories]);
         });
 
-        return new CoreAdvisorySynchronizer(new PackagistApiClient($http, 'https://observer.test', ''), $container->get(CoreAdvisoryRepository::class), $container->get(CoreReleaseRepository::class), $container->get(EntityManagerInterface::class));
+        return new CoreAdvisorySynchronizer(new PackagistApiClient($http, new SourceEntries(new NullLogger()), 'https://observer.test', ''), $container->get(CoreAdvisoryRepository::class), $container->get(CoreReleaseRepository::class), $container->get(EntityManagerInterface::class));
     }
 }

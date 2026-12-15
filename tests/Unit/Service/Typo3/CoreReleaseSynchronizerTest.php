@@ -6,9 +6,11 @@ namespace App\Tests\Unit\Service\Typo3;
 
 use App\Entity\Typo3\CoreRelease;
 use App\Repository\Typo3\CoreReleaseRepository;
+use App\Service\SourceEntries;
 use App\Service\Typo3\CoreReleaseSynchronizer;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -18,7 +20,7 @@ class CoreReleaseSynchronizerTest extends TestCase
     {
         $http = new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => str_contains($url, '/major/')
             ? new JsonMockResponse([['version' => 13.0, 'release_date' => '2024-10-15T00:00:00+02:00', 'maintained_until' => '2027-12-31T00:00:00+01:00', 'elts_until' => '2030-12-31T00:00:00+01:00']])
-            : new JsonMockResponse([['version' => '13.4.20', 'date' => '2025-11-11T10:00:00+01:00', 'type' => 'regular']]));
+            : new JsonMockResponse([['version' => '13.4.20', 'date' => '2025-11-11T10:00:00+01:00', 'type' => 'security']]));
 
         $persisted = [];
         $entityManager = self::createStub(EntityManagerInterface::class);
@@ -27,7 +29,7 @@ class CoreReleaseSynchronizerTest extends TestCase
         });
         $repository = self::createStub(CoreReleaseRepository::class);
 
-        new CoreReleaseSynchronizer($http, $entityManager, $repository)->sync();
+        new CoreReleaseSynchronizer($http, $entityManager, $repository, new SourceEntries(new NullLogger()))->sync();
 
         self::assertCount(1, $persisted);
         $release = $persisted[0];
@@ -57,7 +59,7 @@ class CoreReleaseSynchronizerTest extends TestCase
             $persisted[] = $entity;
         });
 
-        new CoreReleaseSynchronizer($http, $entityManager, self::createStub(CoreReleaseRepository::class))->sync();
+        new CoreReleaseSynchronizer($http, $entityManager, self::createStub(CoreReleaseRepository::class), new SourceEntries(new NullLogger()))->sync();
 
         $insecure = [];
         foreach ($persisted as $release) {
@@ -65,5 +67,17 @@ class CoreReleaseSynchronizerTest extends TestCase
             $insecure[$release->getVersion()] = $release->isInsecure();
         }
         self::assertSame(['12.4.40' => true, '12.4.51' => true, '12.4.52' => false, '9.5.48' => true], $insecure);
+    }
+
+    public function testStopsWithoutAnySecurityRelease(): void
+    {
+        $http = new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => new JsonMockResponse(str_contains($url, '/major/')
+            ? [['version' => 13.0, 'maintained_until' => '2099-12-31T00:00:00+01:00']]
+            : [['version' => '13.4.20', 'date' => '2025-11-11T10:00:00+01:00', 'type' => 'SECURITY_RELEASE']]));
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::never())->method('persist');
+
+        $this->expectException(\UnexpectedValueException::class);
+        new CoreReleaseSynchronizer($http, $entityManager, self::createStub(CoreReleaseRepository::class), new SourceEntries(new NullLogger()))->sync();
     }
 }

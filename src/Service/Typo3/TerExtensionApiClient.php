@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Typo3;
 
+use App\Service\SourceEntries;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -17,6 +18,7 @@ class TerExtensionApiClient
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
+        private readonly SourceEntries $sourceEntries,
     ) {
     }
 
@@ -27,6 +29,8 @@ class TerExtensionApiClient
      * versions" table rather than looking up versions one at a time.
      *
      * @return array<int, array{version: string, title: string, description: ?string, uploadComment: ?string, state: ?string, typo3Versions: ?string, uploadDate: ?\DateTimeImmutable, insecure: bool}>
+     *
+     * @throws \UnexpectedValueException if no version can be read
      */
     public function getVersionHistory(string $extensionKey): array
     {
@@ -37,12 +41,17 @@ class TerExtensionApiClient
         }
 
         // The endpoint wraps the version list in an extra array: [[v1, v2, ...]].
-        $versions = $response->toArray()[0] ?? [];
+        $versions = $response->toArray()[0] ?? null;
+        if ([] === $versions) {
+            return [];
+        }
 
-        return array_values(array_map(
-            self::historyEntry(...),
-            array_filter($versions, static fn (array $version): bool => isset($version['number'])),
-        ));
+        // without its review_state an insecure version would count as secure
+        return array_values(array_map(self::historyEntry(...), $this->sourceEntries->readable(
+            'the TER for '.$extensionKey,
+            is_array($versions) ? $versions : [],
+            static fn (mixed $version): bool => isset($version['number'], $version['review_state']),
+        )));
     }
 
     /**
@@ -62,7 +71,7 @@ class TerExtensionApiClient
             'state' => $version['state'] ?? null,
             'typo3Versions' => [] !== $typo3Versions ? implode(', ', $typo3Versions) : null,
             'uploadDate' => isset($version['upload_date']) ? new \DateTimeImmutable()->setTimestamp((int) $version['upload_date']) : null,
-            'insecure' => ((int) ($version['review_state'] ?? 0)) === -1,
+            'insecure' => -1 === (int) $version['review_state'],
         ];
     }
 

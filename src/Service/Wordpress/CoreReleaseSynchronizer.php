@@ -6,6 +6,7 @@ namespace App\Service\Wordpress;
 
 use App\Entity\Wordpress\CoreRelease;
 use App\Repository\Wordpress\CoreReleaseRepository;
+use App\Service\SourceEntries;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -24,17 +25,22 @@ class CoreReleaseSynchronizer
         private readonly ApiClient $apiClient,
         private readonly CoreReleaseRepository $repository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly SourceEntries $sourceEntries,
     ) {
     }
 
     public function sync(): int
     {
-        $statuses = $this->apiClient->getCoreReleaseStatuses();
+        $statuses = $this->sourceEntries->readable(
+            'the wordpress.org core versions',
+            $this->apiClient->getCoreReleaseStatuses(),
+            static fn (string $status): bool => in_array($status, ['insecure', 'outdated', 'latest'], true),
+        );
 
         $latestVersion = array_search('latest', $statuses, true);
-        if (false === $latestVersion) {
-            // Defensive only - the feed should always contain exactly one "latest" entry.
-            return 0;
+        // the feed always has one latest and many insecure versions; renamed, they would count as secure
+        if (false === $latestVersion || !in_array('insecure', $statuses, true)) {
+            throw new \UnexpectedValueException('No latest or no insecure version in the response of wordpress.org, did its format change? The known data is kept.');
         }
 
         $releaseDates = $this->apiClient->getCoreTagDates();

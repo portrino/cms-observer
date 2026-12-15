@@ -57,15 +57,20 @@ class ExtensionVersionSynchronizer
     }
 
     /**
-     * @return int number of extension keys synced
+     * @return array{synced: int, unreadable: list<string>} number of extension keys synced, keys whose versions can't be read
      */
-    public function sync(): int
+    public function sync(): array
     {
         $synced = 0;
+        $unreadable = [];
         foreach ($this->keysToSync() as $key) {
             try {
                 $this->syncVersions($key);
                 $this->syncMeta($key);
+            } catch (\UnexpectedValueException) {
+                // logged by SourceEntries; not marked as fetched, so the next run tries it again
+                $unreadable[] = $key;
+                continue;
             } catch (HttpExceptionInterface $exception) {
                 if (429 !== $exception->getResponse()->getStatusCode() || 0 === $synced) {
                     throw $exception;
@@ -78,7 +83,7 @@ class ExtensionVersionSynchronizer
 
         $this->entityManager->flush();
 
-        return $synced;
+        return ['synced' => $synced, 'unreadable' => $unreadable];
     }
 
     /**

@@ -16,6 +16,7 @@ class PhpReleaseApiClient
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
+        private readonly SourceEntries $sourceEntries,
     ) {
     }
 
@@ -27,11 +28,15 @@ class PhpReleaseApiClient
         $releases = $this->httpClient->request('GET', self::URL, [
             'query' => ['json' => '', 'version' => $cycle, 'max' => 100],
         ])->toArray();
+        if (isset($releases['error'])) {
+            return null; // a cycle php.net doesn't know (yet)
+        }
+        $releases = $this->sourceEntries->readable('php.net for PHP '.$cycle, $releases, static fn (mixed $release): bool => is_array($release['tags'] ?? null));
 
         $latest = null;
         foreach ($releases as $version => $release) {
             $version = (string) $version;
-            if (in_array('security', $release['tags'] ?? [], true)
+            if (in_array('security', $release['tags'], true)
                 && (null === $latest || version_compare($version, $latest, '>'))) {
                 $latest = $version;
             }

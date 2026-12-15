@@ -35,28 +35,40 @@ class AdvisorySynchronizer
     public function sync(): int
     {
         $packageNames = $this->packageNames();
+        ['advisories' => $advisoriesByPackage, 'complete' => $complete] = $this->apiClient->advisories($packageNames);
         $known = [];
         foreach ($this->repository->findBy(['packageName' => $packageNames]) as $advisory) {
             $known[$advisory->getAdvisoryId()] = $advisory;
         }
 
         $synced = 0;
-        foreach ($this->apiClient->advisories($packageNames) as $packageName => $advisories) {
+        foreach ($advisoriesByPackage as $packageName => $advisories) {
             foreach ($advisories as $data) {
                 $id = $this->save($known, $packageName, $data);
                 unset($known[$id]);
                 $synced += null !== $id ? 1 : 0;
             }
         }
-        // withdrawn upstream: an advisory that's gone mustn't keep a version insecure
-        foreach ($known as $withdrawn) {
-            $this->entityManager->remove($withdrawn);
+        if ($complete) {
+            $this->removeWithdrawn($known);
         }
         $this->entityManager->flush();
 
         $this->coreReleaseSynchronizer->rate();
 
         return $synced;
+    }
+
+    /**
+     * An advisory that's gone upstream mustn't keep a version insecure.
+     *
+     * @param array<string, Advisory> $advisories
+     */
+    private function removeWithdrawn(array $advisories): void
+    {
+        foreach ($advisories as $advisory) {
+            $this->entityManager->remove($advisory);
+        }
     }
 
     /**
