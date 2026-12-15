@@ -1024,7 +1024,7 @@
       </trans-unit>
       <trans-unit id="sync.app:sync-endoflife-releases" resname="sync.app:sync-endoflife-releases">
         <source>sync.app:sync-endoflife-releases</source>
-        <target>Fetch the support cycles of PHP, MariaDB, MySQL, PostgreSQL and TYPO3 from endoflife.date, then re-rate the PHP and database version of every project</target>
+        <target>Fetch the support cycles of PHP, MariaDB, MySQL, PostgreSQL, TYPO3 and Craft CMS from endoflife.date, then re-rate the PHP and database version of every project</target>
       </trans-unit>
       <trans-unit id="sync.app:wordpress:sync-core-releases" resname="sync.app:wordpress:sync-core-releases">
         <source>sync.app:wordpress:sync-core-releases</source>
@@ -1045,6 +1045,38 @@
       <trans-unit id="sync.app:typo3:sync-extension-versions" resname="sync.app:typo3:sync-extension-versions">
         <source>sync.app:typo3:sync-extension-versions</source>
         <target>Fetch the TER versions of a batch of reported extensions per run, then re-rate the reported extensions as insecure or outdated</target>
+      </trans-unit>
+      <trans-unit id="sync.app:check-stale-sites" resname="sync.app:check-stale-sites">
+        <source>sync.app:check-stale-sites</source>
+        <target>Mail about projects that sent no report for 2 days, once per outage</target>
+      </trans-unit>
+      <trans-unit id="sync.app:craft:sync-advisories" resname="sync.app:craft:sync-advisories">
+        <source>sync.app:craft:sync-advisories</source>
+        <target>Fetch the Packagist security advisories of Craft CMS and the reported plugins, then re-rate every Craft CMS project</target>
+      </trans-unit>
+      <trans-unit id="sync.app:craft:sync-core-releases" resname="sync.app:craft:sync-core-releases">
+        <source>sync.app:craft:sync-core-releases</source>
+        <target>Fetch the Craft CMS releases from Packagist, then re-rate the Craft CMS version of every project</target>
+      </trans-unit>
+      <trans-unit id="sync.app:craft:sync-plugin-versions" resname="sync.app:craft:sync-plugin-versions">
+        <source>sync.app:craft:sync-plugin-versions</source>
+        <target>Fetch the Packagist versions of the reported Craft plugins, then re-rate them as outdated</target>
+      </trans-unit>
+      <trans-unit id="sync.app:sync-observer-release" resname="sync.app:sync-observer-release">
+        <source>sync.app:sync-observer-release</source>
+        <target>Fetch the latest CMS Observer release from GitHub, for the update hint in the brand dropdown</target>
+      </trans-unit>
+      <trans-unit id="sync.app:typo3:sync-breaking-commits" resname="sync.app:typo3:sync-breaking-commits">
+        <source>sync.app:typo3:sync-breaking-commits</source>
+        <target>Read the commits of the TYPO3 packages’ Packagist versions on GitHub (with GITHUB_API_TOKEN), GitLab and Codeberg for breaking changes</target>
+      </trans-unit>
+      <trans-unit id="sync.app:typo3:sync-core-advisories" resname="sync.app:typo3:sync-core-advisories">
+        <source>sync.app:typo3:sync-core-advisories</source>
+        <target>Fetch the Packagist security advisories of the TYPO3 core and its system extensions, then re-rate every TYPO3 project</target>
+      </trans-unit>
+      <trans-unit id="sync.app:typo3:sync-packagist-versions" resname="sync.app:typo3:sync-packagist-versions">
+        <source>sync.app:typo3:sync-packagist-versions</source>
+        <target>Fetch the Packagist versions of the reported TYPO3 packages, then re-rate the reported extensions as outdated</target>
       </trans-unit>
       <trans-unit id="common.yes" resname="common.yes">
         <source>common.yes</source>

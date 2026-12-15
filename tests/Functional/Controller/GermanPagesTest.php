@@ -10,6 +10,7 @@ use App\Entity\Site;
 use App\Entity\SiteEvent;
 use App\Entity\SiteEventType;
 use App\Entity\SiteReport;
+use App\Service\SyncMonitor;
 use App\Tests\Functional\CreatesUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -66,6 +67,20 @@ class GermanPagesTest extends WebTestCase
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString($text, $html);
         self::assertDoesNotMatchRegularExpression('/\b(?:common|nav|project|package|badge|organization|history|event|calculation|status|sync|account|appearance|settings|two_factor)\.[a-z_.-]+\b(?!\.)/', $html, 'untranslated key');
+    }
+
+    public function testEveryScheduledSyncIsDescribedInGerman(): void
+    {
+        $translator = static::getContainer()->get(TranslatorInterface::class);
+        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $catalogue = $translator->getCatalogue('de');
+        // the status page falls back to the English description of the command
+        $missing = array_filter(
+            array_keys(static::getContainer()->get(SyncMonitor::class)->scheduledCommands()),
+            static fn (string $command): bool => !$catalogue->defines('sync.'.$command, 'messages'),
+        );
+
+        self::assertSame([], array_values($missing));
     }
 
     public function testEveryMessageIsValidIcu(): void
