@@ -25,6 +25,7 @@ use App\Service\ReportedPackageEvaluator;
 use App\Service\SiteCoreVersionEvaluator;
 use App\Service\SitePackageDetailsProvider;
 use App\Service\UpgradeCalculationDrafter;
+use App\Utility\DomainUtility;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -115,10 +116,12 @@ class DashboardController extends AbstractController
     ): Response {
         $packages = $packageRepository->findBy(['site' => $site], ['name' => 'ASC']);
         $newerCoreReleases = $coreVersionEvaluator->newerReleases($site);
+        $lastReport = $reportRepository->findOneBy(['site' => $site], ['receivedAt' => 'DESC']);
 
         return $this->render('dashboard/site_show.html.twig', [
             'site' => $site,
-            'lastReport' => $reportRepository->findOneBy(['site' => $site], ['receivedAt' => 'DESC']),
+            'lastReport' => $lastReport,
+            'domains' => DomainUtility::sort($lastReport?->getPayload()['domains'] ?? [], $site->getUrl()),
             'typo3SupportStatus' => $coreVersionEvaluator->typo3SupportStatus($site),
             'packages' => $packages,
             'packageDetails' => $packageDetailsProvider->forSite($site, $packages),

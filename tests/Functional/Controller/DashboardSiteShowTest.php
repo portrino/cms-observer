@@ -57,7 +57,32 @@ class DashboardSiteShowTest extends WebTestCase
         $systemInformation = $client->getCrawler()->filter('table')->first()->text();
         self::assertStringContainsString('Production/Live', $systemInformation);
         self::assertStringContainsString('1.1.0', $systemInformation);
-        self::assertStringContainsString('context.test, www.context.test', $systemInformation);
+        self::assertStringContainsString('Domains (2)', $systemInformation);
+        self::assertSelectorExists('a[href="https://www.context.test"]');
+        self::assertSelectorNotExists('details');
+    }
+
+    public function testCollapsesLongDomainLists(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on']);
+        $client->loginUser($this->createUser('site-multisite@example.test', 'Site Multisite', 'password'));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $site = new Site('Multisite', CmsType::Typo3, 'https://main.test', 'hash-multisite');
+        $site->recordReport('13.4.0', '8.3.0', '10.11.0');
+        $entityManager->persist($site);
+        $entityManager->persist(new SiteReport($site, '13.4.0', '8.3.0', '10.11.0', [
+            'domains' => ['g.test', 'f.test', 'e.test', 'd.test', 'main.test', 'C.test', 'b.test', 'a.test'],
+        ]));
+        $entityManager->flush();
+
+        $crawler = $client->request('GET', '/projects/'.$site->getId());
+
+        self::assertResponseIsSuccessful();
+        $domains = static fn (string $selector): array => $crawler->filter($selector)->each(static fn (Crawler $link): string => trim($link->text()));
+        self::assertSame(['main.test', 'a.test', 'b.test'], $domains('td > ul a'));
+        self::assertSame(['c.test', 'd.test', 'e.test', 'f.test', 'g.test'], $domains('details ul a'));
+        self::assertSelectorTextSame('details summary', '5 more domains');
     }
 
     public function testCraftProjectLinksItsPluginsAndHasNoCalculations(): void

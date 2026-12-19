@@ -1,6 +1,14 @@
 {% extends 'base.html.twig' %}
 {% import 'dashboard/_macros.html.twig' as m %}
 
+{% macro domain_list(domains) %}
+    <ul class="list-unstyled mb-0">
+        {% for domain in domains %}
+            <li><a href="https://{{ domain }}" target="_blank" rel="noopener">{{ domain }} {{ icon('external-link') }}</a></li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
 {% block title %}{{ site.name }} - CMS Observer{% endblock %}
 
 {% block page_title %}{{ site.name }}{% endblock %}
@@ -65,10 +73,18 @@
                                     <td>{{ lastReport.payload.clientVersion ?? '—' }}</td>
                                 </tr>
                                 <tr>
-                                    <th>{{ 'project.domains'|trans }}</th>
-                                    <td>
-                                        {% if lastReport.payload.domains ?? [] %}
-                                            {{ lastReport.payload.domains|join(', ') }}
+                                    <th>{{ 'project.domains'|trans }}{% if domains %} ({{ domains|length }}){% endif %}</th>
+                                    <td class="text-break">
+                                        {% if domains %}
+                                            {# up to 5 in full, so that nobody has to expand just one or two more #}
+                                            {% set visible = domains|length > 5 ? 3 : domains|length %}
+                                            {{ _self.domain_list(domains|slice(0, visible)) }}
+                                            {% if domains|length > visible %}
+                                                <details class="domains-more">
+                                                    <summary class="btn btn-sm btn-outline-neutral d-inline-flex align-items-center gap-1 my-2">{{ icon('chevron-down') }} {{ 'project.more_domains'|trans({count: domains|length - visible}) }}</summary>
+                                                    {{ _self.domain_list(domains|slice(visible)) }}
+                                                </details>
+                                            {% endif %}
                                         {% else %}
                                             <span class="text-muted">{{ 'project.domains_not_reported'|trans }}</span>
                                         {% endif %}

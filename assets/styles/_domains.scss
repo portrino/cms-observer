@@ -1,0 +1,15 @@
+// Long domain lists of a multisite: the button that expands the rest
+.domains-more {
+    // Safari's own triangle next to the icon
+    summary::-webkit-details-marker {
+        display: none;
+    }
+
+    summary .icon {
+        transition: $accordion-icon-transition;
+    }
+
+    &[open] summary .icon {
+        transform: rotate(180deg);
+    }
+}

@@ -226,6 +226,10 @@
         <source>project.domains</source>
         <target>Domains</target>
       </trans-unit>
+      <trans-unit id="project.more_domains" resname="project.more_domains">
+        <source>project.more_domains</source>
+        <target>{count, plural, one {# more domain} other {# more domains}}</target>
+      </trans-unit>
       <trans-unit id="project.domains_not_reported" resname="project.domains_not_reported">
         <source>project.domains_not_reported</source>
         <target>not reported, so not checked against the site URL</target>
