@@ -14,7 +14,7 @@
 <div class="container" style="max-width: 500px;">
     <div class="card">
         <div class="card-body">
-            {{ form_start(form, {attr: {id: 'site-edit-form', 'data-controller': 'organization-select', 'data-action': 'submit->organization-select#submit'}}) }}
+            {{ form_start(form, {attr: {id: 'site-edit-form', 'data-controller': 'organization-select', 'data-organization-select-label-value': 'organization.new'|trans, 'data-action': 'submit->organization-select#submit'}}) }}
                 {{ form_row(form.name) }}
                 {{ form_row(form.url) }}
                 {{ form_row(form.type) }}

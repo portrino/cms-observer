@@ -10,9 +10,10 @@ const NEW = '__new';
  */
 export default class extends Controller {
     static targets = ['select', 'newField', 'newInput'];
+    static values = { label: String };
 
     connect() {
-        this.option = new Option('+ New organization…', NEW);
+        this.option = new Option(`+ ${this.labelValue}…`, NEW);
         this.selectTarget.add(this.option);
         // e.g. the form came back with a validation error
         if (this.newInputTarget.value !== '') {

@@ -69,6 +69,21 @@ class GermanPagesTest extends WebTestCase
         self::assertDoesNotMatchRegularExpression('/\b(?:common|nav|project|package|badge|organization|history|event|calculation|status|sync|account|appearance|settings|two_factor)\.[a-z_.-]+\b(?!\.)/', $html, 'untranslated key');
     }
 
+    public function testTheOptionForANewOrganizationIsGerman(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on', 'HTTP_ACCEPT_LANGUAGE' => 'de']);
+        $client->loginUser($this->createUser('german-option@example.test', 'German Option', 'password'));
+        $site = new Site('German Option Site', CmsType::Typo3, 'https://german-option.test', 'hash-german-option');
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($site);
+        $entityManager->flush();
+
+        foreach (['/projects/new', '/projects/'.$site->getId().'/edit'] as $path) {
+            $client->request('GET', $path);
+            self::assertSelectorExists('form[data-organization-select-label-value="Neue Organisation"]', $path);
+        }
+    }
+
     public function testEveryScheduledSyncIsDescribedInGerman(): void
     {
         $translator = static::getContainer()->get(TranslatorInterface::class);
