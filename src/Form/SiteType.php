@@ -6,6 +6,8 @@ namespace App\Form;
 
 use App\Entity\CmsType;
 use App\Entity\Organization;
+use App\Repository\OrganizationRepository;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -52,6 +54,7 @@ class SiteType extends AbstractType
             ])
             ->add('organization', EntityType::class, [
                 'class' => Organization::class,
+                'query_builder' => static fn (OrganizationRepository $repository): QueryBuilder => $repository->createQueryBuilder('o')->orderBy('o.name', 'ASC'),
                 'label' => 'organization.label',
                 'choice_translation_domain' => false,
                 'choice_label' => 'name',

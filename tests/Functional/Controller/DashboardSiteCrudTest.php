@@ -13,6 +13,7 @@ use App\Security\SiteTokenFactory;
 use App\Tests\Functional\CreatesUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 class DashboardSiteCrudTest extends WebTestCase
 {
@@ -53,6 +54,22 @@ class DashboardSiteCrudTest extends WebTestCase
         self::assertResponseRedirects();
         $site = static::getContainer()->get(SiteRepository::class)->findOneBy(['name' => 'Project With New Org']);
         self::assertSame('Brand New Agency', $site?->getOrganization()?->getName());
+    }
+
+    public function testOrganizationsAreOfferedAlphabetically(): void
+    {
+        $client = static::createClient([], ['HTTPS' => 'on']);
+        $client->loginUser($this->createUser('crud-sort-org@example.test', 'Crud Sort Org', 'password'));
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        foreach (['Sort C', 'sort a', 'Sort B'] as $name) {
+            $entityManager->persist(new Organization($name));
+            $entityManager->flush();
+        }
+
+        $crawler = $client->request('GET', '/projects/new');
+
+        $names = $crawler->filter('#site_organization option')->each(static fn (Crawler $option): string => $option->text());
+        self::assertSame(['sort a', 'Sort B', 'Sort C'], array_values(array_intersect($names, ['Sort C', 'sort a', 'Sort B'])));
     }
 
     public function testANewOrganizationWithAnExistingNameReusesIt(): void
