@@ -54,3 +54,14 @@ test('the project page fits the phone width', async ({ page }) => {
         .map((element) => element.textContent?.trim().slice(0, 40)));
     expect(overflowing).toEqual([]);
 });
+
+test('the upgrade check fits the phone width, its table scrolls', async ({ page }) => {
+    await page.goto('/?q=Kundenportal');
+    await page.locator('#projects-results tbody a').first().click();
+    await page.waitForURL(/\/projects\/\d+$/);
+    await page.goto(`${page.url()}/upgrade-check`);
+
+    await expect(page.locator('#upgradeCheck tbody tr').first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBe(0);
+});

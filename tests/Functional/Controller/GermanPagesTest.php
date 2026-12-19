@@ -32,6 +32,7 @@ class GermanPagesTest extends WebTestCase
         yield 'projects' => ['/', 'Projekt hinzufügen'];
         yield 'new project' => ['/projects/new', 'Aktiver Wartungsvertrag (SLA)'];
         yield 'project' => ['/projects/{site}', 'Systeminformationen'];
+        yield 'upgrade check' => ['/projects/{site}/upgrade-check', 'Upgrade-Check von German Site'];
         yield 'edit project' => ['/projects/{site}/edit', 'Neuen Token erzeugen'];
         yield 'history' => ['/projects/{site}/history', 'Die PHP-Version ist wieder sicher.'];
         yield 'packages' => ['/packages', 'Pakete aller Projekte'];

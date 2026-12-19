@@ -10,6 +10,14 @@ target major and **Start**.
 
 ![An upgrade calculation from TYPO3 13 to 14 with its timeline, positions and versions](images/upgrade-calculation.png)
 
+## Upgrade check
+
+For a first look without a calculation, e.g. which extensions still block an
+upgrade, a TYPO3 project has **⋮ → Upgrade check**: a table of its packages
+with the to-do and version for every newer TYPO3 major side by side, and how
+many are ready per major. It is judged by the same rules as the third-party
+packages below, from the latest report, and saves nothing.
+
 ## What a calculation contains
 
 - **Positions**: the work of the upgrade, e.g. core upgrade, PHP upgrade,

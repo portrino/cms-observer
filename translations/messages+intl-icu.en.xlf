@@ -230,6 +230,30 @@
         <source>project.more_domains</source>
         <target>{count, plural, one {# more domain} other {# more domains}}</target>
       </trans-unit>
+      <trans-unit id="project.upgrade_check" resname="project.upgrade_check">
+        <source>project.upgrade_check</source>
+        <target>Upgrade check</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_of" resname="project.upgrade_check_of">
+        <source>project.upgrade_check_of</source>
+        <target>Upgrade check of {name}</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_ready" resname="project.upgrade_check_ready">
+        <source>project.upgrade_check_ready</source>
+        <target>{ready} of {total, plural, one {# package} other {# packages}} ready</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_blocked" resname="project.upgrade_check_blocked">
+        <source>project.upgrade_check_blocked</source>
+        <target>{count, plural, one {# show-stopper} other {# show-stoppers}}</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_manual" resname="project.upgrade_check_manual">
+        <source>project.upgrade_check_manual</source>
+        <target>{count} to check manually</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_calculate" resname="project.upgrade_check_calculate">
+        <source>project.upgrade_check_calculate</source>
+        <target>Start calculation</target>
+      </trans-unit>
       <trans-unit id="project.domains_not_reported" resname="project.domains_not_reported">
         <source>project.domains_not_reported</source>
         <target>not reported, so not checked against the site URL</target>

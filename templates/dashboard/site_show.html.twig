@@ -20,6 +20,9 @@
     <div class="dropdown">
         <button type="button" class="btn btn-tertiary" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'common.more_actions'|trans }}">{{ icon('ellipsis-vertical') }}</button>
         <ul class="dropdown-menu dropdown-menu-end">
+            {% if site.type.value == 'typo3' %}
+            <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ path('upgrade_check', {id: site.id}) }}">{{ icon('circle-arrow-up') }} {{ 'project.upgrade_check'|trans }}</a></li>
+            {% endif %}
             <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ path('upgrade_calculation_index', {id: site.id}) }}">{{ icon('calculator') }} {{ 'calculation.plural'|trans }}</a></li>
         </ul>
     </div>
