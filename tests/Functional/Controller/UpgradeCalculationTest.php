@@ -414,6 +414,44 @@ class UpgradeCalculationTest extends WebTestCase
         self::assertEquals(['status' => 'compatible', 'minVersion' => '3.1.9', 'targetVersion' => '4.1.4', 'maxHours' => '0.00', 'notes' => 'No update needed, at most the latest release of this major version.'], $of('b_current'));
     }
 
+    public function testPreviewShowsTheFormWithoutSavingIt(): void
+    {
+        $site = $this->typo3Site();
+        $versions = fn (): int => $this->entityManager->getRepository(UpgradeCalculationVersion::class)->count();
+
+        $preview = function (string $url, array $values): Crawler {
+            $form = $this->client->request('GET', $url)->selectButton('Preview')->form();
+            $form->setValues($values);
+
+            return $this->client->submit($form);
+        };
+        $new = '/projects/'.$site->getId().'/calculations/new?target=14';
+        $values = ['upgrade_calculation_version[hourlyRate]' => '100', 'upgrade_calculation_version[managementPercent]' => '10'];
+
+        // a calculation that doesn't exist yet, without an author
+        $preview($new, $values + ['upgrade_calculation_version[positions][0][maxHours]' => '7']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#upgrade-positions tbody tr', '€700.00');
+        self::assertSame(0, $versions());
+        self::assertSame(0, $this->entityManager->getRepository(UpgradeCalculation::class)->count());
+
+        // wrong hours are reported with their row
+        $preview($new, $values + ['upgrade_calculation_version[positions][0][label]' => 'Core', 'upgrade_calculation_version[positions][0][minHours]' => '8', 'upgrade_calculation_version[positions][0][maxHours]' => '7']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextSame('#previewErrors', 'Core: The maximum must not be below the minimum.');
+
+        // an existing one: the changelog ends with the version being edited
+        $this->createCalculation($site, 'JD');
+        $calculation = $this->entityManager->getRepository(UpgradeCalculation::class)->findOneBy([]);
+        self::assertNotNull($calculation);
+        $saved = $versions();
+        $crawler = $preview('/calculations/'.$calculation->getId().'/edit', ['upgrade_calculation_version[note]' => 'Not saved']);
+        self::assertResponseIsSuccessful();
+        self::assertCount($saved + 1, $crawler->filter('#upgradeChangelog tbody tr'));
+        self::assertStringContainsString('Not saved', $crawler->filter('#upgradeChangelog tbody tr')->last()->text());
+        self::assertSame($saved, $versions());
+    }
+
     public function testWhoDoesARowIsOnlyShownInOldVersions(): void
     {
         $site = $this->typo3Site();

@@ -1218,6 +1218,14 @@
         <source>calculation.minimum</source>
         <target>Minimum</target>
       </trans-unit>
+      <trans-unit id="calculation.preview" resname="calculation.preview">
+        <source>calculation.preview</source>
+        <target>Preview</target>
+      </trans-unit>
+      <trans-unit id="calculation.preview_invalid" resname="calculation.preview_invalid">
+        <source>calculation.preview_invalid</source>
+        <target>Please correct these entries first:</target>
+      </trans-unit>
       <trans-unit id="calculation.target" resname="calculation.target">
         <source>calculation.target</source>
         <target>Target</target>

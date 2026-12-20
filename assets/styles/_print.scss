@@ -3,7 +3,7 @@
     display: none;
 }
 
-@media print {
+@mixin print-layout {
     .sidebar,
     .sidebar-backdrop,
     .app-topbar,
@@ -86,5 +86,19 @@
     .upgrade-table .upgrade-notes {
         min-width: 0;
         overflow-wrap: anywhere;
+    }
+}
+
+@media print {
+    @include print-layout;
+}
+
+// the same on screen: the preview of an upgrade calculation, as wide as A4 with 1 cm margins
+.print-preview {
+    @include print-layout;
+
+    body {
+        max-width: 718px;
+        margin: 1cm auto;
     }
 }

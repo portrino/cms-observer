@@ -20,6 +20,7 @@ use App\Service\UpgradeVersionComparison;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\SubmitButton;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -69,8 +70,11 @@ class UpgradeCalculationController extends AbstractController
         $data['headerNotes'] = null;
         $form = $this->createForm(UpgradeCalculationVersionType::class, $data);
         $form->handleRequest($request);
+        $calculation = new UpgradeCalculation($site, (int) $site->getCurrentCoreVersion(), $target);
+        if (self::isPreview($form)) {
+            return $this->preview($calculation, $form);
+        }
         if ($form->isSubmitted() && $form->isValid()) {
-            $calculation = new UpgradeCalculation($site, (int) $site->getCurrentCoreVersion(), $target);
             $this->entityManager->persist($calculation);
 
             return $this->saveVersion($calculation, $form);
@@ -87,10 +91,17 @@ class UpgradeCalculationController extends AbstractController
     #[Route('/calculations/{id}', name: 'upgrade_calculation_show', methods: ['GET'])]
     public function show(UpgradeCalculation $calculation, #[MapQueryParameter] ?int $version = null): Response
     {
-        $version = $this->findVersion($calculation, $version);
+        return $this->render('upgrade_calculation/show.html.twig', $this->viewOf($calculation, $this->findVersion($calculation, $version)));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function viewOf(UpgradeCalculation $calculation, UpgradeCalculationVersion $version): array
+    {
         $phases = $this->drafter->supportPhases($calculation);
 
-        return $this->render('upgrade_calculation/show.html.twig', [
+        return [
             'site' => $calculation->getSite(),
             'calculation' => $calculation,
             'version' => $version,
@@ -98,7 +109,7 @@ class UpgradeCalculationController extends AbstractController
             'totals' => new UpgradeTotals($version->getItems(), $version->getManagementPercent()),
             'supportPhases' => $phases,
             'supportChart' => [] !== $phases ? UpgradeSupportChart::of($phases, new \DateTimeImmutable()) : null,
-        ]);
+        ];
     }
 
     /** Two versions, by default the given or latest one and the one before it */
@@ -156,6 +167,9 @@ class UpgradeCalculationController extends AbstractController
     {
         $form = $this->createForm(UpgradeCalculationVersionType::class, $data);
         $form->handleRequest($request);
+        if (self::isPreview($form)) {
+            return $this->preview($calculation, $form);
+        }
         if ($form->isSubmitted() && $form->isValid()) {
             return $this->saveVersion($calculation, $form);
         }
@@ -176,8 +190,46 @@ class UpgradeCalculationController extends AbstractController
      */
     private function saveVersion(UpgradeCalculation $calculation, FormInterface $form): Response
     {
+        $this->entityManager->persist(self::versionFrom($calculation, $form));
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'calculation.saved');
+
+        return $this->redirectToRoute('upgrade_calculation_show', ['id' => $calculation->getId()]);
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $form
+     */
+    private static function isPreview(FormInterface $form): bool
+    {
+        $button = $form->get('preview');
+
+        return $button instanceof SubmitButton && $button->isClicked();
+    }
+
+    /**
+     * The calculation as it would be printed, or what is wrong with it; nothing is saved.
+     *
+     * @param FormInterface<array<string, mixed>> $form
+     */
+    private function preview(UpgradeCalculation $calculation, FormInterface $form): Response
+    {
+        if (!$form->isValid()) {
+            return $this->render('upgrade_calculation/preview.html.twig', ['errors' => $form->getErrors(true)], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+        }
+
+        return $this->render('upgrade_calculation/preview.html.twig', $this->viewOf($calculation, self::versionFrom($calculation, $form)));
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $form
+     */
+    private static function versionFrom(UpgradeCalculation $calculation, FormInterface $form): UpgradeCalculationVersion
+    {
         $data = $form->getData();
-        $version = new UpgradeCalculationVersion(
+
+        return new UpgradeCalculationVersion(
             calculation: $calculation,
             author: trim((string) $data['author']),
             hourlyRate: (float) $data['hourlyRate'],
@@ -188,12 +240,6 @@ class UpgradeCalculationController extends AbstractController
             remarks: $data['remarks'] ?? null,
             headerNotes: $data['headerNotes'] ?? null,
         );
-        $this->entityManager->persist($version);
-        $this->entityManager->flush();
-
-        $this->addFlash('success', 'calculation.saved');
-
-        return $this->redirectToRoute('upgrade_calculation_show', ['id' => $calculation->getId()]);
     }
 
     /** The given version of this calculation, or its latest one */

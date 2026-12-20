@@ -80,10 +80,11 @@ class UpgradeItemType extends AbstractType
                 if (is_array($row) && isset($row['minHours'], $row['maxHours']) && $row['maxHours'] < $row['minHours']) {
                     $context->buildViolation('The maximum must not be below the minimum.')->atPath('[maxHours]')->addViolation();
                 }
+            }), new Assert\Callback(static function (mixed $row, ExecutionContextInterface $context): void {
                 if (is_array($row) && '1' === ($row['review'] ?? null) && true !== ($row['reviewed'] ?? false)) {
                     $context->buildViolation('Check the changed row before saving.')->atPath('[reviewed]')->addViolation();
                 }
-            })],
+            }, groups: ['save'])],
         ]);
         $resolver->setAllowedTypes('package', 'bool');
     }

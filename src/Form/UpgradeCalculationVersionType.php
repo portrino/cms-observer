@@ -14,6 +14,7 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -74,7 +75,7 @@ class UpgradeCalculationVersionType extends AbstractType
             ])
             ->add('author', TextType::class, [
                 'label' => 'calculation.field.author',
-                'constraints' => [new Assert\NotBlank(), new Assert\Length(max: 100)],
+                'constraints' => [new Assert\NotBlank(groups: ['save']), new Assert\Length(max: 100)],
             ])
             ->add('note', TextType::class, [
                 'label' => 'calculation.field.note',
@@ -86,7 +87,9 @@ class UpgradeCalculationVersionType extends AbstractType
                 'label' => 'calculation.field.final',
                 'help' => 'calculation.field.final_help',
                 'required' => false,
-            ]);
+            ])
+            // not saved yet, so without what only saving needs: the author and the checked rows
+            ->add('preview', SubmitType::class, ['validation_groups' => ['Default']]);
     }
 
     /**
@@ -148,6 +151,6 @@ class UpgradeCalculationVersionType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => null]);
+        $resolver->setDefaults(['data_class' => null, 'validation_groups' => ['Default', 'save']]);
     }
 }

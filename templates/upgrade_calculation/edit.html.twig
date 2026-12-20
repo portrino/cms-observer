@@ -104,6 +104,9 @@
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-3">
                     <button type="submit" class="btn btn-tertiary d-inline-flex align-items-center gap-1">{{ icon('save') }} {{ 'calculation.save_new'|trans }}</button>
+                    {# answered into the frame of the dialog below, so nothing typed here is lost #}
+                    <button type="submit" name="{{ form.preview.vars.full_name }}" class="btn btn-outline-neutral d-inline-flex align-items-center gap-1" formtarget="upgrade-preview" formnovalidate data-bs-toggle="modal" data-bs-target="#upgradePreview">{{ icon('eye') }} {{ 'calculation.preview'|trans }}</button>
+                    {% do form.preview.setRendered %}
                     {{ form_widget(form.final) }}
                     {{ form_help(form.final, {help_attr: {class: 'mt-0'}}) }}
                 </div>
@@ -115,6 +118,18 @@
     <template id="markdown-editor-icons">
         {% for name in ['bold', 'italic', 'list', 'list-ordered', 'link', 'eye'] %}<span data-icon="{{ name }}" data-title="{{ ('calculation.editor.' ~ name)|trans }}">{{ icon(name) }}</span>{% endfor %}
     </template>
+
+    <div class="modal fade" id="upgradePreview" tabindex="-1" aria-labelledby="upgradePreviewTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="upgradePreviewTitle">{{ 'calculation.preview'|trans }}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'common.close'|trans }}"></button>
+                </div>
+                <iframe name="upgrade-preview" class="upgrade-preview" title="{{ 'calculation.preview'|trans }}"></iframe>
+            </div>
+        </div>
+    </div>
 
     {# one dialog for the notes of every row, also of rows added later #}
     <div class="modal fade upgrade-note-dialog" tabindex="-1" aria-labelledby="noteDialogTitle" aria-hidden="true" data-note-editor-target="dialog">

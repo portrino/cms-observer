@@ -87,6 +87,8 @@ customer; later versions are still possible.
   and rows stay in their section and place,
   packages no longer installed are left out and new ones added. Nothing is
   saved until the result is saved as a new version.
+- **Preview**, next to the save button, shows the calculation as it would be
+  printed, with the entries as they are in the form. Nothing is saved.
 - **Print / PDF** prints the calculation with its changelog.
 
 ## Hourly rate and project management

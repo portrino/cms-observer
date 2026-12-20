@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+{# shown in a frame of the edit form: the calculation as it would be printed, nothing is saved #}
+<html lang="{{ app.request.locale }}" class="print-preview">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ 'calculation.preview'|trans }}</title>
+        {# links in notes must not replace the preview #}
+        <base target="_blank">
+        <link rel="stylesheet" href="{{ asset('styles/app.scss') }}">
+    </head>
+    <body data-bs-theme="light">
+        {% if errors is defined %}
+            <p>{{ 'calculation.preview_invalid'|trans }}</p>
+            <ul class="text-danger" id="previewErrors">
+                {% for error in errors %}
+                    {% set field = error.origin %}
+                    {% set row = field.parent %}
+                    {% set name = row and row.has('label') ? row.get('label').data : field.config.option('label') %}
+                    <li>{% if name %}{{ name|trans }}: {% endif %}{{ error.message }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {{ include('upgrade_calculation/_calculation.html.twig', {upgrade: site.type.label ~ ' ' ~ calculation.fromMajor ~ ' → ' ~ calculation.targetMajor}) }}
+        {% endif %}
+    </body>
+</html>
