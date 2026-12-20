@@ -8,6 +8,7 @@ use App\Entity\CmsType;
 use App\Entity\PackageType;
 use App\Entity\Site;
 use App\Entity\SitePackage;
+use App\Entity\Wordpress\PluginInfo;
 use App\Entity\Wordpress\PluginVersion;
 use App\Repository\SitePackageRepository;
 use App\Repository\Wordpress\PluginInfoRepository;
@@ -74,6 +75,38 @@ class PluginSynchronizerTest extends KernelTestCase
         self::assertSame('2024-01-11', $versions->findOneBySlugAndVersion('sync-plugin', '1.1')->getReleaseDate()?->format('Y-m-d'));
         self::assertSame('6.4', $versions->findOneBySlugAndVersion('sync-plugin', '1.3')?->getRequiresWpVersion());
         self::assertNotContains('GET '.self::SVN.'1.2/main.php', $requested);
+    }
+
+    public function testMorePluginsThanFitInOneRunTakeTurns(): void
+    {
+        self::bootKernel();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $infos = static::getContainer()->get(PluginInfoRepository::class);
+        $site = new Site('Plugin Site', CmsType::WordPress, 'https://plugins.test', 'hash-plugins');
+        $entityManager->persist($site);
+        // more than a run takes and never known to wordpress.org, e.g. premium plugins
+        foreach (range(1, 45) as $number) {
+            $entityManager->persist(new SitePackage($site, 'premium-'.$number, 'Premium', '1.0', true, null, PackageType::WordpressPlugin));
+        }
+        foreach (range(1, 45) as $number) {
+            $entityManager->persist(new SitePackage($site, 'public-'.$number, 'Public', '1.0', true, null, PackageType::WordpressPlugin));
+            $entityManager->persist(new PluginInfo('public-'.$number, '1.0', null, null, null, 'main.php'));
+        }
+        $entityManager->flush();
+        // the last ones have waited longest
+        $entityManager->getConnection()->executeStatement("UPDATE wordpress_plugin_info SET updated_at = '2026-01-02' WHERE slug LIKE 'public-%'");
+        $entityManager->getConnection()->executeStatement("UPDATE wordpress_plugin_info SET updated_at = '2026-01-01' WHERE slug IN ('public-44', 'public-45')");
+        $entityManager->clear();
+
+        $api = new MockHttpClient(static fn (string $method, string $url): MockResponse => str_contains($url, 'slug=public-') ? new JsonMockResponse(['version' => '2.0']) : new MockResponse('', ['http_code' => 404]));
+        $synchronizer = new PluginSynchronizer(new ApiClient($api, new NullLogger()), static::getContainer()->get(SitePackageRepository::class), $infos, static::getContainer()->get(PluginVersionRepository::class), $entityManager);
+
+        self::assertSame(20, $synchronizer->sync(), 'half of the run is kept for known plugins');
+        self::assertSame('2.0', $infos->findOneBySlug('public-45')?->getLatestVersion());
+
+        $synchronizer->sync();
+        $synchronizer->sync();
+        self::assertSame(45, $infos->count(['latestVersion' => '2.0']));
     }
 
     /**

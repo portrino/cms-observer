@@ -22,4 +22,12 @@ class PluginInfoRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['slug' => $slug]);
     }
+
+    /**
+     * @return list<string>
+     */
+    public function findSlugsLeastRecentlySyncedFirst(): array
+    {
+        return array_map(static fn (PluginInfo $info): string => $info->getSlug(), $this->findBy([], ['updatedAt' => 'ASC', 'id' => 'ASC']));
+    }
 }

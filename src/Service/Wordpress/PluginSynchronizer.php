@@ -56,7 +56,7 @@ class PluginSynchronizer
         }
 
         $synced = 0;
-        foreach (array_slice(array_keys($installedVersionsBySlug), 0, self::MAX_SLUGS_PER_RUN) as $slug) {
+        foreach ($this->slugsToSync(array_map(strval(...), array_keys($installedVersionsBySlug))) as $slug) {
             $info = $this->apiClient->getPluginInfo($slug);
             if (null === $info) {
                 continue;
@@ -87,6 +87,25 @@ class PluginSynchronizer
         $this->entityManager->flush();
 
         return $synced;
+    }
+
+    /**
+     * Plugins never synced first, then the least recently synced ones. Those wordpress.org doesn't
+     * know, e.g. premium plugins, stay "never synced": at most half of a run goes to them while
+     * others wait, in random order so each gets its turn.
+     *
+     * @param list<string> $reported
+     *
+     * @return list<string>
+     */
+    private function slugsToSync(array $reported): array
+    {
+        $known = array_values(array_intersect($this->pluginInfoRepository->findSlugsLeastRecentlySyncedFirst(), $reported));
+        $new = array_values(array_diff($reported, $known));
+        shuffle($new);
+        $half = intdiv(self::MAX_SLUGS_PER_RUN, 2);
+
+        return array_slice([...array_slice($new, 0, $half), ...$known, ...array_slice($new, $half)], 0, self::MAX_SLUGS_PER_RUN);
     }
 
     /**
