@@ -25,6 +25,14 @@ class CoreRelease implements CoreReleaseInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $affectedByAdvisory = false;
 
+    /**
+     * Supported versions of PHP and the databases, the same for all releases of a major; null until synced.
+     *
+     * @var array<string, array{min: string, max: ?string}>|null by "php" or the database platform
+     */
+    #[ORM\Column(nullable: true)]
+    private ?array $requirements = null;
+
     public function __construct(
         #[ORM\Column(length: 32, unique: true)]
         private string $version,
@@ -141,6 +149,22 @@ class CoreRelease implements CoreReleaseInterface
     public function setAffectedByAdvisory(bool $affectedByAdvisory): void
     {
         $this->affectedByAdvisory = $affectedByAdvisory;
+    }
+
+    /**
+     * @return array<string, array{min: string, max: ?string}>|null
+     */
+    public function getRequirements(): ?array
+    {
+        return $this->requirements;
+    }
+
+    /**
+     * @param array<string, array{min: string, max: ?string}> $requirements
+     */
+    public function setRequirements(array $requirements): void
+    {
+        $this->requirements = $requirements;
     }
 
     public function getUpdatedAt(): \DateTimeImmutable

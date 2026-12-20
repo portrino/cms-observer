@@ -34,6 +34,8 @@ final readonly class UpgradeItem
         public ?string $preset = null,
         /** @var list<string> not stored: the fingerprint for each package section, the row may stand in either */
         public array $presets = [],
+        // not stored: the lowest version that fits the target core, also when a compatible one is installed
+        public ?string $minVersion = null,
     ) {
     }
 
@@ -52,7 +54,7 @@ final readonly class UpgradeItem
         );
 
         return new self($this->section, $this->label, $this->package, $this->packageType, $this->installedVersion, $this->targetVersion, $this->status,
-            $this->minHours, $this->maxHours, $this->notes, $this->assignee, $this->noteLevel, $this->sumOf, $presets[0], $presets);
+            $this->minHours, $this->maxHours, $this->notes, $this->assignee, $this->noteLevel, $this->sumOf, $presets[0], $presets, $this->minVersion);
     }
 
     public static function sumOf(UpgradeSection $section): self

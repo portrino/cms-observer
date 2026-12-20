@@ -14,9 +14,14 @@ target major and **Start**.
 
 For a first look without a calculation, e.g. which extensions still block an
 upgrade, a TYPO3 project has **⋮ → Upgrade check**: a table of its packages
-with the to-do and version for every newer TYPO3 major side by side, and how
-many are ready per major. It is judged by the same rules as the third-party
+with the to-do and minimum version for every newer TYPO3 major side by side, and how
+many are ready per major. From there the latest calculation for that major
+opens, or a new one starts. It is judged by the same rules as the third-party
 packages below, from the latest report, and saves nothing.
+
+It also compares the project's PHP and database with the requirements of each
+major from get.typo3.org. For databases only the minimum counts, as the
+maximum listed there is outdated.
 
 ## What a calculation contains
 

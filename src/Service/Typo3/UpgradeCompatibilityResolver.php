@@ -106,6 +106,10 @@ final readonly class UpgradeCompatibilityResolver implements CompatibilityResolv
             maxHours: $note['hours'],
             notes: $note['notes'],
             noteLevel: $note['noteLevel'],
+            // newest first, so the last one is the lowest
+            minVersion: UpgradeItemStatus::Compatible === $status
+                ? array_find(array_reverse($versions), static fn (ExtensionVersion $v): bool => $v->supports($targetMajor))?->version
+                : $target,
         )->withPreset($note['meaning']);
     }
 

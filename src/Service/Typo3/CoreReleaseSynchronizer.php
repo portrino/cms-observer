@@ -8,6 +8,7 @@ use App\Entity\Typo3\CoreRelease;
 use App\Entity\Typo3\ReleaseType;
 use App\Repository\Typo3\CoreReleaseRepository;
 use App\Service\SourceEntries;
+use App\Utility\Typo3\ServerRequirementUtility;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -44,9 +45,9 @@ class CoreReleaseSynchronizer
         $releases = $this->parseReleases($this->fetchReleases(), $majors);
 
         foreach ($releases as $version => $data) {
-            $existing = $this->repository->findOneByVersion($version);
-            if (null !== $existing) {
-                $existing->update(
+            $release = $this->repository->findOneByVersion($version);
+            if (null !== $release) {
+                $release->update(
                     releaseDate: $data['releaseDate'],
                     type: $data['type'],
                     latestVersion: $data['latestVersion'],
@@ -57,7 +58,7 @@ class CoreReleaseSynchronizer
                     ltsReleaseDate: $data['ltsReleaseDate'],
                 );
             } else {
-                $this->entityManager->persist(new CoreRelease(
+                $release = new CoreRelease(
                     version: $version,
                     releaseDate: $data['releaseDate'],
                     type: $data['type'],
@@ -67,7 +68,12 @@ class CoreReleaseSynchronizer
                     maintainedUntil: $data['maintainedUntil'],
                     eltsUntil: $data['eltsUntil'],
                     ltsReleaseDate: $data['ltsReleaseDate'],
-                ));
+                );
+                $this->entityManager->persist($release);
+            }
+            // missing in the response: keep the known ones
+            if ([] !== $data['requirements']) {
+                $release->setRequirements($data['requirements']);
             }
         }
 
@@ -103,7 +109,7 @@ class CoreReleaseSynchronizer
      * rule that out even though it never actually happens here (every line
      * has a decimal point).
      *
-     * @return array<int|string, array{maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable}>
+     * @return array<int|string, array{maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable, requirements: array<string, array{min: string, max: ?string}>}>
      */
     private function fetchMajors(): array
     {
@@ -121,6 +127,7 @@ class CoreReleaseSynchronizer
                 'eltsUntil' => isset($major['elts_until']) ? new \DateTimeImmutable((string) $major['elts_until']) : null,
                 // the major's release_date is the one of its LTS version
                 'ltsReleaseDate' => isset($major['release_date']) ? new \DateTimeImmutable((string) $major['release_date']) : null,
+                'requirements' => ServerRequirementUtility::parse($major['requirements'] ?? []),
             ];
         }
 
@@ -128,10 +135,10 @@ class CoreReleaseSynchronizer
     }
 
     /**
-     * @param array<int, array<string, mixed>>                                                                                                    $rawReleases
-     * @param array<int|string, array{maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable}> $majors
+     * @param array<int, array<string, mixed>>                                                                                                                                                                   $rawReleases
+     * @param array<int|string, array{maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable, requirements: array<string, array{min: string, max: ?string}>}> $majors
      *
-     * @return array<string, array{releaseDate: \DateTimeImmutable, type: ReleaseType, latestVersion: string, isActive: bool, maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable, insecure: bool}>
+     * @return array<string, array{releaseDate: \DateTimeImmutable, type: ReleaseType, latestVersion: string, isActive: bool, maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable, requirements: array<string, array{min: string, max: ?string}>, insecure: bool}>
      */
     private function parseReleases(array $rawReleases, array $majors): array
     {
@@ -166,6 +173,7 @@ class CoreReleaseSynchronizer
                 'maintainedUntil' => $maintainedUntil,
                 'eltsUntil' => $eltsUntil,
                 'ltsReleaseDate' => $majorData['ltsReleaseDate'] ?? null,
+                'requirements' => $majorData['requirements'] ?? [],
                 // flagInsecureReleases() adds the releases a later security release fixed
                 'insecure' => !$isActive && !self::isEltsRelease($releaseDate, $maintainedUntil, $eltsUntil, $now),
                 'line' => $line,
@@ -194,7 +202,7 @@ class CoreReleaseSynchronizer
     }
 
     /**
-     * @param array<string, array{releaseDate: \DateTimeImmutable, type: ReleaseType, latestVersion: string, isActive: bool, maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable, insecure: bool}> $releases
+     * @param array<string, array{releaseDate: \DateTimeImmutable, type: ReleaseType, latestVersion: string, isActive: bool, maintainedUntil: ?\DateTimeImmutable, eltsUntil: ?\DateTimeImmutable, ltsReleaseDate: ?\DateTimeImmutable, requirements: array<string, array{min: string, max: ?string}>, insecure: bool}> $releases
      */
     private function flagInsecureReleases(array &$releases): void
     {

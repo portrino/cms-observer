@@ -254,6 +254,18 @@
         <source>project.upgrade_check_calculate</source>
         <target>Start calculation</target>
       </trans-unit>
+      <trans-unit id="project.upgrade_check_server_old" resname="project.upgrade_check_server_old">
+        <source>project.upgrade_check_server_old</source>
+        <target>Update needed</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_server_new" resname="project.upgrade_check_server_new">
+        <source>project.upgrade_check_server_new</source>
+        <target>Too new</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_open" resname="project.upgrade_check_open">
+        <source>project.upgrade_check_open</source>
+        <target>Open calculation</target>
+      </trans-unit>
       <trans-unit id="project.domains_not_reported" resname="project.domains_not_reported">
         <source>project.domains_not_reported</source>
         <target>not reported, so not checked against the site URL</target>

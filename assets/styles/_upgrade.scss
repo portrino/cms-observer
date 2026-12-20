@@ -243,3 +243,17 @@ $roadmap-extended: #f8b36b; // light orange
         padding-left: 1.25rem;
     }
 }
+
+// Upgrade check: the same columns in the server and the package table, so the majors line up
+.upgrade-check-table {
+    table-layout: fixed;
+    min-width: calc(24rem + var(--majors) * 17rem);
+
+    th:nth-child(1) {
+        width: 17rem;
+    }
+
+    th:nth-child(2) {
+        width: 7rem;
+    }
+}

@@ -1,6 +1,14 @@
 {% extends 'base.html.twig' %}
 {% import 'dashboard/_macros.html.twig' as m %}
 
+{% macro server_badge(requirement, label = '') %}
+    {%- if requirement.tooOld -%}
+        <span class="badge text-bg-danger">{{ label }}{{ 'project.upgrade_check_server_old'|trans }}</span>
+    {%- elseif requirement.tooNew -%}
+        <span class="badge text-bg-danger">{{ label }}{{ 'project.upgrade_check_server_new'|trans }}</span>
+    {%- endif -%}
+{% endmacro %}
+
 {% block title %}{{ 'project.upgrade_check_of'|trans({name: site.name}) }} - CMS Observer{% endblock %}
 
 {% block page_title %}{{ 'project.upgrade_check_of'|trans({name: site.name}) }}{% endblock %}
@@ -16,29 +24,65 @@
     {% elseif itemsByMajor|first is empty %}
         <p class="text-muted">{{ 'package.none_reported'|trans }}</p>
     {% else %}
-        <div class="row g-3 mb-3" id="upgradeCheckSummary">
-            {% for major, items in itemsByMajor %}
-                {% set blocked = items|filter(item => item.status.value == 'blocker')|length %}
-                {% set manual = items|filter(item => item.status.value == 'manual')|length %}
-                <div class="col-md">
-                    <div class="card h-100">
-                        <div class="card-header"><h2 class="h6 mb-0">{{ site.type.label }} {{ major }}</h2></div>
-                        <div class="card-body d-flex flex-column align-items-start gap-2">
-                            <div>{{ 'project.upgrade_check_ready'|trans({ready: items|length - blocked - manual, total: items|length}) }}</div>
-                            <div class="d-flex flex-wrap gap-1">
+        <div class="card mb-3">
+            <ul class="list-group list-group-flush" id="upgradeCheckSummary">
+                {% for major, items in itemsByMajor %}
+                    {% set blocked = items|filter(item => item.status.value == 'blocker')|length %}
+                    {% set manual = items|filter(item => item.status.value == 'manual')|length %}
+                    {% set calculation = calculations[major] ?? null %}
+                    <li class="list-group-item bg-transparent px-4 py-3">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-3 fw-bold">{{ site.type.label }} {{ site.currentCoreVersion }} → {{ major }}</div>
+                            <div class="col-md-3">{{ 'project.upgrade_check_ready'|trans({ready: items|length - blocked - manual, total: items|length}) }}</div>
+                            <div class="col-md d-flex flex-wrap gap-1">
+                                {% for row in server %}
+                                    {% if row.requirements[major] %}{{ _self.server_badge(row.requirements[major], row.label ~ ': ') }}{% endif %}
+                                {% endfor %}
                                 {% if blocked %}<span class="badge text-bg-danger">{{ 'project.upgrade_check_blocked'|trans({count: blocked}) }}</span>{% endif %}
                                 {% if manual %}<span class="badge text-bg-warning">{{ 'project.upgrade_check_manual'|trans({count: manual}) }}</span>{% endif %}
                             </div>
-                            <a href="{{ path('upgrade_calculation_new', {id: site.id, target: major}) }}" class="btn btn-sm btn-outline-neutral d-inline-flex align-items-center gap-1 mt-auto">{{ icon('calculator') }} {{ 'project.upgrade_check_calculate'|trans }}</a>
+                            <div class="col-md-auto"><a href="{{ calculation ? path('upgrade_calculation_show', {id: calculation.id}) : path('upgrade_calculation_new', {id: site.id, target: major}) }}" class="btn btn-tertiary d-inline-flex align-items-center gap-1">{{ icon('calculator') }} {{ (calculation ? 'project.upgrade_check_open' : 'project.upgrade_check_calculate')|trans }}</a></div>
                         </div>
-                    </div>
-                </div>
-            {% endfor %}
+                    </li>
+                {% endfor %}
+            </ul>
         </div>
+
+        {% if server %}
+        <div class="card mb-3">
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-hover mb-0 upgrade-check-table" style="--majors: {{ itemsByMajor|length }}" id="upgradeCheckServer">
+                    <thead>
+                        <tr>
+                            <th>Server</th>
+                            <th>{{ 'calculation.installed'|trans }}</th>
+                            {% for major in itemsByMajor|keys %}<th>{{ site.type.label }} {{ major }}</th>{% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in server %}
+                            <tr>
+                                <td>{{ row.label }}</td>
+                                <td><code>{{ row.installed }}</code></td>
+                                {% for requirement in row.requirements %}
+                                    <td class="text-nowrap">
+                                        {% if requirement %}
+                                            {% if requirement.tooOld or requirement.tooNew %}{{ _self.server_badge(requirement) }}{% else %}<span class="badge text-bg-success">{{ 'calculation.status.compatible'|trans }}</span>{% endif %}
+                                            <code class="ms-1">{{ requirement.range }}</code>
+                                        {% else %}—{% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
 
         <div class="card mb-3">
             <div class="card-body p-0 table-responsive">
-                <table class="table table-hover mb-0" id="upgradeCheck">
+                <table class="table table-hover mb-0 upgrade-check-table" style="--majors: {{ itemsByMajor|length }}" id="upgradeCheck">
                     <thead>
                         <tr>
                             <th>{{ 'calculation.package'|trans }}</th>
@@ -50,13 +94,13 @@
                         {# every major has the same packages in the same order #}
                         {% for row, package in itemsByMajor|first %}
                             <tr>
-                                <td>{{ package.label }}</td>
+                                <td class="text-break">{{ package.label }}</td>
                                 <td><code>{{ package.installedVersion }}</code></td>
                                 {% for items in itemsByMajor %}
                                     {% set item = items[row] %}
                                     <td class="text-nowrap">
                                         <span class="badge text-bg-{{ item.status.color }}">{{ item.status|trans }}</span>
-                                        {% if item.targetVersion and item.targetVersion != item.installedVersion %}<code class="ms-1">{{ item.targetVersion }}</code>{% endif %}
+                                        {% if item.minVersion %}<code class="ms-1">≥ {{ item.minVersion }}</code>{% endif %}
                                     </td>
                                 {% endfor %}
                             </tr>
