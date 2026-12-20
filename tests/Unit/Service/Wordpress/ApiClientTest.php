@@ -34,6 +34,22 @@ class ApiClientTest extends TestCase
         self::assertSame('5.4', $logs[0][2]['version']);
     }
 
+    public function testReadsTheRequirementsOfTheOfferedReleases(): void
+    {
+        $logger = new BufferingLogger();
+        $client = new ApiClient(new MockHttpClient([
+            new MockResponse('{"offers":[{"version":"7.2","php_version":"7.4","mysql_version":"5.5.5"},{"version":"7.1.5"}]}'),
+            new MockResponse('', ['http_code' => 503]),
+        ]), $logger);
+
+        $database = ['min' => '5.5.5', 'max' => null];
+        self::assertSame(['7.2' => ['php' => ['min' => '7.4', 'max' => null], 'mysql' => $database, 'mariadb' => $database]], $client->getCoreRequirements());
+        self::assertSame([], $logger->cleanLogs());
+
+        self::assertSame([], $client->getCoreRequirements());
+        self::assertCount(1, $logger->cleanLogs());
+    }
+
     public function testLogsAnUnreadableTagListing(): void
     {
         $logger = new BufferingLogger();

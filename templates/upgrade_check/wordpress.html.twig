@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+{% import 'dashboard/_macros.html.twig' as m %}
+{% import 'upgrade_check/_macros.html.twig' as c %}
+
+{% block title %}{{ 'project.upgrade_check_of'|trans({name: site.name}) }} - CMS Observer{% endblock %}
+
+{% block page_title %}{{ 'project.upgrade_check_of'|trans({name: site.name}) }}{% endblock %}
+
+{% block page_actions %}
+    {{ m.topbar_link(path('dashboard_site_show', {id: site.id}), 'arrow-left', 'project.back'|trans) }}
+{% endblock %}
+
+{% block body %}
+<div class="container">
+    {% if target is null %}
+        <p class="text-muted">{{ (site.currentCoreVersion ? 'calculation.no_newer_major' : 'calculation.no_newer_major_unreported')|trans({cms: site.type.label}) }}</p>
+    {% elseif packages is empty %}
+        <p class="text-muted">{{ 'package.none_reported'|trans }}</p>
+    {% else %}
+        {% set untested = packages|filter(package => package.status.value == 'untested')|length %}
+        {% set manual = packages|filter(package => package.status.value == 'manual')|length %}
+        <div class="card mb-3">
+            <div class="card-body px-4 py-3" id="upgradeCheckSummary">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-3 fw-bold">{{ site.type.label }} {{ site.currentCoreVersion == target ? target : site.currentCoreVersion ~ ' → ' ~ target }}</div>
+                    <div class="col-md-3">{{ 'project.upgrade_check_ready'|trans({ready: packages|length - untested - manual, total: packages|length}) }}</div>
+                    <div class="col-md d-flex flex-wrap gap-1">
+                        {% for row in server %}
+                            {% if row.requirements[target] %}{{ c.server_badge(row.requirements[target], row.label ~ ': ') }}{% endif %}
+                        {% endfor %}
+                        {% if untested %}<span class="badge text-bg-warning">{{ 'project.upgrade_check_untested'|trans({count: untested}) }}</span>{% endif %}
+                        {% if manual %}<span class="badge text-bg-neutral">{{ 'project.upgrade_check_manual'|trans({count: manual}) }}</span>{% endif %}
+                    </div>
+                </div>
+                <p class="text-muted small mb-0 mt-2">{{ 'project.upgrade_check_tested_hint'|trans }}</p>
+            </div>
+        </div>
+
+        {% if server %}{{ c.server_table(server, site.type.label, [target]) }}{% endif %}
+
+        <div class="card mb-3">
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-hover mb-0 upgrade-check-table" style="--majors: 1" id="upgradeCheck">
+                    <thead>
+                        <tr>
+                            <th>{{ 'calculation.package'|trans }}</th>
+                            <th>{{ 'calculation.installed'|trans }}</th>
+                            <th>{{ site.type.label }} {{ target }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for package in packages %}
+                            <tr>
+                                <td class="text-break">{{ package.label }}</td>
+                                <td><code>{{ package.installedVersion }}</code></td>
+                                <td class="text-nowrap">
+                                    <span class="badge text-bg-{{ package.status.color }}">{{ package.status|trans }}</span>
+                                    {% if package.status.value == 'update' %}<code class="ms-1">→ {{ package.latestVersion }}</code>{% endif %}
+                                    {% if package.status.value == 'untested' %}<span class="text-muted small ms-1">{{ 'project.upgrade_check_tested_up_to'|trans({version: package.testedUpTo}) }}</span>{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

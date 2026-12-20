@@ -28,6 +28,14 @@ class CoreRelease implements CoreReleaseInterface
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
+    /**
+     * Minimum versions of PHP and the databases; null until synced or for a release no longer offered.
+     *
+     * @var array<string, array{min: string, max: null}>|null by "php" or the database platform
+     */
+    #[ORM\Column(nullable: true)]
+    private ?array $requirements = null;
+
     public function __construct(
         #[ORM\Column(length: 32, unique: true)]
         private string $version,
@@ -96,5 +104,21 @@ class CoreRelease implements CoreReleaseInterface
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    /**
+     * @return array<string, array{min: string, max: null}>|null
+     */
+    public function getRequirements(): ?array
+    {
+        return $this->requirements;
+    }
+
+    /**
+     * @param array<string, array{min: string, max: null}> $requirements
+     */
+    public function setRequirements(array $requirements): void
+    {
+        $this->requirements = $requirements;
     }
 }

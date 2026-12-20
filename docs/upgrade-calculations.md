@@ -23,6 +23,19 @@ It also compares the project's PHP and database with the requirements of each
 major from get.typo3.org. For databases only the minimum counts, as the
 maximum listed there is outdated.
 
+For a WordPress project the check compares with the latest WordPress only, as
+its versions are steps of the same size (6.9 to 7.0 like 7.0 to 7.1):
+
+- **Compatible**: the newest version is installed and tested with it
+- **Update recommended**: a newer version is available
+- **Not tested**: even the newest version is only tested with an older
+  WordPress. Such plugins often work, but may no longer be maintained.
+- **Check manually**: not on wordpress.org, e.g. premium plugins, or a theme,
+  as themes don't state what they were tested with
+
+The PHP and database minimum comes from wordpress.org. Craft CMS projects have
+no check yet.
+
 ## What a calculation contains
 
 - **Positions**: the work of the upgrade, e.g. core upgrade, PHP upgrade,

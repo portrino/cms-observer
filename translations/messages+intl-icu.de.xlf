@@ -262,6 +262,34 @@
         <source>project.upgrade_check_server_new</source>
         <target>Zu neu</target>
       </trans-unit>
+      <trans-unit id="project.upgrade_check_untested" resname="project.upgrade_check_untested">
+        <source>project.upgrade_check_untested</source>
+        <target>{count} nicht getestet</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_tested_up_to" resname="project.upgrade_check_tested_up_to">
+        <source>project.upgrade_check_tested_up_to</source>
+        <target>bis {version}</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_tested_hint" resname="project.upgrade_check_tested_hint">
+        <source>project.upgrade_check_tested_hint</source>
+        <target>„Getestet bis“ ist eine Angabe der Plugin-Autoren: Ungetestete Plugins laufen oft trotzdem, werden aber eventuell nicht mehr gepflegt.</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.compatible" resname="project.upgrade_check_status.compatible">
+        <source>project.upgrade_check_status.compatible</source>
+        <target>Kompatibel</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.update" resname="project.upgrade_check_status.update">
+        <source>project.upgrade_check_status.update</source>
+        <target>Update empfohlen</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.untested" resname="project.upgrade_check_status.untested">
+        <source>project.upgrade_check_status.untested</source>
+        <target>Nicht getestet</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.manual" resname="project.upgrade_check_status.manual">
+        <source>project.upgrade_check_status.manual</source>
+        <target>Manuell prüfen</target>
+      </trans-unit>
       <trans-unit id="project.upgrade_check_open" resname="project.upgrade_check_open">
         <source>project.upgrade_check_open</source>
         <target>Kalkulation öffnen</target>

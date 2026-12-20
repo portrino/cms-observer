@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Dto\Typo3;
+namespace App\Dto;
+
+use App\Utility\VersionUtility;
 
 /**
- * The versions of PHP or a database a TYPO3 major runs on, against the installed one.
+ * The versions of PHP or a database a core version runs on, against the installed one.
  */
 final readonly class ServerRequirement
 {
@@ -24,7 +26,7 @@ final readonly class ServerRequirement
     public function isTooNew(): bool
     {
         // by minor: get.typo3.org's "7.4" and "8.5.99" both cover every patch release
-        return null !== $this->max && version_compare(self::minor($this->installed), self::minor($this->max), '>');
+        return null !== $this->max && version_compare(VersionUtility::minor($this->installed), VersionUtility::minor($this->max), '>');
     }
 
     /** e.g. "8.2 – 8.5" or "≥ 10.4.3" */
@@ -32,11 +34,6 @@ final readonly class ServerRequirement
     {
         $min = (string) preg_replace('/^(\d+\.\d+)\.0$/', '$1', $this->min);
 
-        return null === $this->max ? '≥ '.$min : $min.' – '.self::minor($this->max);
-    }
-
-    private static function minor(string $version): string
-    {
-        return implode('.', array_slice(explode('.', $version), 0, 2));
+        return null === $this->max ? '≥ '.$min : $min.' – '.VersionUtility::minor($this->max);
     }
 }

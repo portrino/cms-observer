@@ -1,0 +1,40 @@
+{% macro server_badge(requirement, label = '') %}
+    {%- if requirement.tooOld -%}
+        <span class="badge text-bg-danger">{{ label }}{{ 'project.upgrade_check_server_old'|trans }}</span>
+    {%- elseif requirement.tooNew -%}
+        <span class="badge text-bg-danger">{{ label }}{{ 'project.upgrade_check_server_new'|trans }}</span>
+    {%- endif -%}
+{% endmacro %}
+
+{# PHP and database against every target version #}
+{% macro server_table(server, label, targets) %}
+    <div class="card mb-3">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover mb-0 upgrade-check-table" style="--majors: {{ targets|length }}" id="upgradeCheckServer">
+                <thead>
+                    <tr>
+                        <th>Server</th>
+                        <th>{{ 'calculation.installed'|trans }}</th>
+                        {% for target in targets %}<th>{{ label }} {{ target }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in server %}
+                        <tr>
+                            <td>{{ row.label }}</td>
+                            <td><code>{{ row.installed }}</code></td>
+                            {% for requirement in row.requirements %}
+                                <td class="text-nowrap">
+                                    {% if requirement %}
+                                        {% if requirement.tooOld or requirement.tooNew %}{{ _self.server_badge(requirement) }}{% else %}<span class="badge text-bg-success">{{ 'calculation.status.compatible'|trans }}</span>{% endif %}
+                                        <code class="ms-1">{{ requirement.range }}</code>
+                                    {% else %}—{% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endmacro %}

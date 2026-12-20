@@ -21,4 +21,12 @@ class CoreReleaseRepository extends AbstractCoreReleaseRepository
     {
         parent::__construct($registry, CoreRelease::class);
     }
+
+    public function findLatest(): ?CoreRelease
+    {
+        // every release knows the latest one
+        $version = $this->findOneBy([])?->getLatestVersion();
+
+        return null !== $version ? $this->findOneByVersion($version) : null;
+    }
 }

@@ -34,6 +34,19 @@ class CoreReleaseRepository extends AbstractCoreReleaseRepository
     }
 
     /**
+     * @return array<int, ?array<string, array{min: string, max: ?string}>> of PHP and the databases, by major
+     */
+    public function findRequirementsByMajor(): array
+    {
+        $byMajor = [];
+        foreach ($this->findAll() as $release) {
+            $byMajor[$release->getMajor()] ??= $release->getRequirements();
+        }
+
+        return $byMajor;
+    }
+
+    /**
      * A development release doesn't stand for the next major.
      *
      * @param CoreRelease $release

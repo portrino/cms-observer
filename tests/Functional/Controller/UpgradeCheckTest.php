@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Controller;
 
 use App\Entity\CmsType;
+use App\Entity\PackageType;
 use App\Entity\Site;
 use App\Entity\SitePackage;
 use App\Entity\Typo3\CoreRelease;
 use App\Entity\Typo3\ReleaseType;
 use App\Entity\Typo3\TerExtensionVersion;
 use App\Entity\UpgradeCalculation;
+use App\Entity\Wordpress\CoreRelease as WordpressCoreRelease;
+use App\Entity\Wordpress\PluginInfo;
+use App\Entity\Wordpress\ThemeInfo;
 use App\Tests\Functional\CreatesUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -87,9 +91,53 @@ class UpgradeCheckTest extends WebTestCase
         self::assertSelectorExists('#upgradeCheckSummary a[href="/projects/'.$site->getId().'/calculations/new?target=14"]');
     }
 
-    public function testIsOnlyOfferedForTypo3(): void
+    public function testComparesAWordpressProjectWithTheLatestVersion(): void
     {
         $site = $this->site(CmsType::WordPress);
+        $this->entityManager->persist(new WordpressCoreRelease('12.4.0', '12.6.1', false, null));
+        $this->entityManager->persist($latest = new WordpressCoreRelease('12.6.1', '12.6.1', false, null));
+        $latest->setRequirements(['php' => ['min' => '8.4', 'max' => null], 'mariadb' => ['min' => '5.5.5', 'max' => null]]);
+        foreach ([
+            // installed, newest, tested up to
+            ['check-a', 'Compatible', '2.0', '2.0', '12.6'],
+            ['check-b', 'Outdated', '1.0', '2.0', '12.6.1'],
+            ['check-c', 'Neglected', '1.0', '2.0', '12.5.9'],
+            ['check-d', 'Premium', '1.0', null, null],
+            ['check-e', 'Silent', '1.0', '1.0', null],
+        ] as [$slug, $title, $installed, $newest, $tested]) {
+            $this->entityManager->persist(new SitePackage($site, $slug, $title, $installed, true, null, PackageType::WordpressPlugin));
+            if (null !== $newest) {
+                $this->entityManager->persist(new PluginInfo($slug, $newest, null, $tested, null, null));
+            }
+        }
+        foreach (['check-old' => '1.1', 'check-new' => '1.0'] as $slug => $newest) {
+            $this->entityManager->persist(new SitePackage($site, $slug, 'Theme '.$slug, '1.0', true, null, PackageType::WordpressTheme));
+            $this->entityManager->persist(new ThemeInfo($slug, $newest, null));
+        }
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/projects/'.$site->getId());
+        $crawler = $this->client->click($crawler->selectLink('Upgrade check')->link());
+
+        self::assertResponseIsSuccessful();
+        $texts = static fn (string $selector): array => $crawler->filter($selector)->each(static fn (Crawler $cell): string => $cell->text());
+        self::assertSame(['Package', 'Installed', 'WordPress 12.6.1'], $texts('#upgradeCheck th'));
+        self::assertSame([
+            'Compatible', '2.0', 'Compatible',
+            'Neglected', '1.0', 'Not tested up to 12.5.9',
+            'Outdated', '1.0', 'Update recommended → 2.0',
+            'Premium', '1.0', 'Check manually',
+            'Silent', '1.0', 'Check manually',
+            'Theme check-new', '1.0', 'Check manually',
+            'Theme check-old', '1.0', 'Update recommended → 1.1',
+        ], $texts('#upgradeCheck td'));
+        self::assertSelectorTextContains('#upgradeCheckSummary', 'WordPress 12.4.0 → 12.6.1 3 of 7 packages ready PHP: Update needed 1 not tested 3 to check manually');
+        self::assertSame(['PHP', '8.3.14', 'Update needed ≥ 8.4', 'MariaDB', '11.4.14', 'Compatible ≥ 5.5.5'], $texts('#upgradeCheckServer td'));
+    }
+
+    public function testIsNotOfferedForCraft(): void
+    {
+        $site = $this->site(CmsType::Craft);
         $this->entityManager->flush();
 
         $this->client->request('GET', '/projects/'.$site->getId());

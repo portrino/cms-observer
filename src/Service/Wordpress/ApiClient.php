@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Wordpress;
 
 use App\Service\ObserverRelease;
+use App\Utility\Wordpress\ServerRequirementUtility;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -15,6 +16,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  * required for any of them:
  * - api.wordpress.org/core/stable-check/1.0/ (all known core releases with
  *   their status - "insecure"/"outdated"/"latest")
+ * - api.wordpress.org/core/version-check/1.7/ (the releases still offered,
+ *   with the PHP and database versions they need)
  * - api.wordpress.org/plugins/info/1.2/ (per-plugin metadata; only the
  *   latest published version's requires/tested compatibility is exposed,
  *   and there's no security/vulnerability field at all)
@@ -35,6 +38,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 class ApiClient
 {
     private const string STABLE_CHECK_URL = 'https://api.wordpress.org/core/stable-check/1.0/';
+    private const string VERSION_CHECK_URL = 'https://api.wordpress.org/core/version-check/1.7/';
     private const string PLUGIN_INFO_URL = 'https://api.wordpress.org/plugins/info/1.2/';
     private const string THEME_INFO_URL = 'https://api.wordpress.org/themes/info/1.2/';
     private const string PLUGIN_SVN_BASE_URL = 'https://plugins.svn.wordpress.org';
@@ -60,6 +64,24 @@ class ApiClient
         }
 
         return $statuses;
+    }
+
+    /**
+     * The minimum versions of PHP and the database of every release still offered; none if
+     * WordPress.org declines, the known ones stay then.
+     *
+     * @return array<string, array<string, array{min: string, max: null}>> keyed by version, then by "php" or the database platform
+     */
+    public function getCoreRequirements(): array
+    {
+        $response = $this->request('GET', self::VERSION_CHECK_URL);
+        if ($response->getStatusCode() >= 400) {
+            $this->logger->error('WordPress.org answered {status} for the core requirements, kept the known data', ['status' => $response->getStatusCode()]);
+
+            return [];
+        }
+
+        return ServerRequirementUtility::parse($response->toArray()['offers'] ?? []);
     }
 
     /**

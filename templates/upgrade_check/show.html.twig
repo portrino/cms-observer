@@ -1,13 +1,6 @@
 {% extends 'base.html.twig' %}
 {% import 'dashboard/_macros.html.twig' as m %}
-
-{% macro server_badge(requirement, label = '') %}
-    {%- if requirement.tooOld -%}
-        <span class="badge text-bg-danger">{{ label }}{{ 'project.upgrade_check_server_old'|trans }}</span>
-    {%- elseif requirement.tooNew -%}
-        <span class="badge text-bg-danger">{{ label }}{{ 'project.upgrade_check_server_new'|trans }}</span>
-    {%- endif -%}
-{% endmacro %}
+{% import 'upgrade_check/_macros.html.twig' as c %}
 
 {% block title %}{{ 'project.upgrade_check_of'|trans({name: site.name}) }} - CMS Observer{% endblock %}
 
@@ -36,7 +29,7 @@
                             <div class="col-md-3">{{ 'project.upgrade_check_ready'|trans({ready: items|length - blocked - manual, total: items|length}) }}</div>
                             <div class="col-md d-flex flex-wrap gap-1">
                                 {% for row in server %}
-                                    {% if row.requirements[major] %}{{ _self.server_badge(row.requirements[major], row.label ~ ': ') }}{% endif %}
+                                    {% if row.requirements[major] %}{{ c.server_badge(row.requirements[major], row.label ~ ': ') }}{% endif %}
                                 {% endfor %}
                                 {% if blocked %}<span class="badge text-bg-danger">{{ 'project.upgrade_check_blocked'|trans({count: blocked}) }}</span>{% endif %}
                                 {% if manual %}<span class="badge text-bg-warning">{{ 'project.upgrade_check_manual'|trans({count: manual}) }}</span>{% endif %}
@@ -48,37 +41,7 @@
             </ul>
         </div>
 
-        {% if server %}
-        <div class="card mb-3">
-            <div class="card-body p-0 table-responsive">
-                <table class="table table-hover mb-0 upgrade-check-table" style="--majors: {{ itemsByMajor|length }}" id="upgradeCheckServer">
-                    <thead>
-                        <tr>
-                            <th>Server</th>
-                            <th>{{ 'calculation.installed'|trans }}</th>
-                            {% for major in itemsByMajor|keys %}<th>{{ site.type.label }} {{ major }}</th>{% endfor %}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in server %}
-                            <tr>
-                                <td>{{ row.label }}</td>
-                                <td><code>{{ row.installed }}</code></td>
-                                {% for requirement in row.requirements %}
-                                    <td class="text-nowrap">
-                                        {% if requirement %}
-                                            {% if requirement.tooOld or requirement.tooNew %}{{ _self.server_badge(requirement) }}{% else %}<span class="badge text-bg-success">{{ 'calculation.status.compatible'|trans }}</span>{% endif %}
-                                            <code class="ms-1">{{ requirement.range }}</code>
-                                        {% else %}—{% endif %}
-                                    </td>
-                                {% endfor %}
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        {% endif %}
+        {% if server %}{{ c.server_table(server, site.type.label, itemsByMajor|keys) }}{% endif %}
 
         <div class="card mb-3">
             <div class="card-body p-0 table-responsive">

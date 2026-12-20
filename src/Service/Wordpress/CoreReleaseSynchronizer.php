@@ -17,7 +17,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * version, so there's no separate maintenance-window logic to replicate.
  * Release dates aren't in that feed either, so they're scraped separately
  * from core.svn.wordpress.org (Wordpress\ApiClient::getCoreTagDates()) - one
- * extra request per sync run, not per version.
+ * extra request per sync run, not per version. The PHP and database minimum
+ * comes from the version check, one more request.
  */
 class CoreReleaseSynchronizer
 {
@@ -44,16 +45,20 @@ class CoreReleaseSynchronizer
         }
 
         $releaseDates = $this->apiClient->getCoreTagDates();
+        $requirements = $this->apiClient->getCoreRequirements();
 
         foreach ($statuses as $version => $status) {
             $insecure = 'insecure' === $status;
             $releaseDate = $releaseDates[$version] ?? null;
 
-            $existing = $this->repository->findOneByVersion($version);
-            if (null !== $existing) {
-                $existing->update($latestVersion, $insecure, $releaseDate);
+            $release = $this->repository->findOneByVersion($version);
+            if (null !== $release) {
+                $release->update($latestVersion, $insecure, $releaseDate);
             } else {
-                $this->entityManager->persist(new CoreRelease($version, $latestVersion, $insecure, $releaseDate));
+                $this->entityManager->persist($release = new CoreRelease($version, $latestVersion, $insecure, $releaseDate));
+            }
+            if (isset($requirements[$version])) {
+                $release->setRequirements($requirements[$version]);
             }
         }
 

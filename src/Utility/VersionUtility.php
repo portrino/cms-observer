@@ -73,6 +73,12 @@ final class VersionUtility
         return $majors;
     }
 
+    /** "8.3" of "8.3.14" */
+    public static function minor(string $version): string
+    {
+        return implode('.', array_slice(explode('.', $version), 0, 2));
+    }
+
     /** A plain version like "13.4.2", unlike "dev-main" or "v12-minimal" */
     public static function isRelease(string $version): bool
     {

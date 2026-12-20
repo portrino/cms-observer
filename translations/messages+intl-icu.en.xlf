@@ -262,6 +262,34 @@
         <source>project.upgrade_check_server_new</source>
         <target>Too new</target>
       </trans-unit>
+      <trans-unit id="project.upgrade_check_untested" resname="project.upgrade_check_untested">
+        <source>project.upgrade_check_untested</source>
+        <target>{count} not tested</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_tested_up_to" resname="project.upgrade_check_tested_up_to">
+        <source>project.upgrade_check_tested_up_to</source>
+        <target>up to {version}</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_tested_hint" resname="project.upgrade_check_tested_hint">
+        <source>project.upgrade_check_tested_hint</source>
+        <target>“Tested up to” is what the plugin authors state: untested plugins often work, but may no longer be maintained.</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.compatible" resname="project.upgrade_check_status.compatible">
+        <source>project.upgrade_check_status.compatible</source>
+        <target>Compatible</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.update" resname="project.upgrade_check_status.update">
+        <source>project.upgrade_check_status.update</source>
+        <target>Update recommended</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.untested" resname="project.upgrade_check_status.untested">
+        <source>project.upgrade_check_status.untested</source>
+        <target>Not tested</target>
+      </trans-unit>
+      <trans-unit id="project.upgrade_check_status.manual" resname="project.upgrade_check_status.manual">
+        <source>project.upgrade_check_status.manual</source>
+        <target>Check manually</target>
+      </trans-unit>
       <trans-unit id="project.upgrade_check_open" resname="project.upgrade_check_open">
         <source>project.upgrade_check_open</source>
         <target>Open calculation</target>
