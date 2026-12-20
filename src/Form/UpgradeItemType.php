@@ -42,7 +42,6 @@ class UpgradeItemType extends AbstractType
                     array_map(static fn (UpgradeNoteLevel $level): string => $level->value, UpgradeNoteLevel::cases()),
                 ),
             ])
-            ->add('assignee', TextType::class, ['required' => false])
             // order of the rows after moving them in the browser; not stored, the row order is
             ->add('position', HiddenType::class, ['required' => false])
             // set on the positions that stand for a package section's hours
@@ -58,6 +57,8 @@ class UpgradeItemType extends AbstractType
                 // the package key, e.g. to match the row with a later report; the label shows the composer name
                 ->add('package', HiddenType::class)
                 ->add('packageType', HiddenType::class)
+                // from the release data, shown but not edited
+                ->add('minVersion', HiddenType::class, ['required' => false])
                 ->add('installedVersion', TextType::class, ['required' => false])
                 ->add('targetVersion', TextType::class, ['required' => false])
                 ->add('status', ChoiceType::class, [

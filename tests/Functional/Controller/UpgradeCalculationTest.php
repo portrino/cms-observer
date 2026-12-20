@@ -13,6 +13,7 @@ use App\Entity\Typo3\PackagistVersion;
 use App\Entity\Typo3\ReleaseType;
 use App\Entity\Typo3\TerExtensionVersion;
 use App\Entity\UpgradeCalculation;
+use App\Entity\UpgradeCalculationVersion;
 use App\Entity\UpgradeItemStatus;
 use App\Entity\UpgradeSection;
 use App\Entity\Wordpress\CoreRelease as WordpressCoreRelease;
@@ -390,6 +391,49 @@ class UpgradeCalculationTest extends WebTestCase
         self::assertSame(['1.0.0', UpgradeItemStatus::Manual, 5.0, 'Own fork'], $packages['stays_ext'], 'an unchanged row keeps what was entered');
         self::assertArrayNotHasKey('gone_ext', $packages);
         self::assertSame(UpgradeItemStatus::Manual, $packages['new_ext'][1]);
+    }
+
+    public function testACompatiblePackageIsOnlyUpdatedToANewMajor(): void
+    {
+        $site = $this->typo3Site();
+        // both are compatible: one is a major behind, the other just a few patch releases
+        $this->entityManager->persist(new SitePackage($site, 'a_behind', 'Behind', '3.2.0', true, 'acme/behind'));
+        $this->entityManager->persist(new SitePackage($site, 'b_current', 'Current', '4.1.0', true, 'acme/current'));
+        foreach (['acme/behind', 'acme/current'] as $name) {
+            foreach (['0.9.0' => [13, 14], '3.0.0' => [13], '3.1.9' => [13, 14], '3.2.0' => [13, 14], '4.1.0' => [13, 14], '4.1.4' => [13, 14]] as $version => $majors) {
+                $this->entityManager->persist(new PackagistVersion($name, $version, null, $majors));
+            }
+        }
+        $this->entityManager->flush();
+
+        $form = $this->client->request('GET', '/projects/'.$site->getId().'/calculations/new?target=14')->selectButton('Save as new version')->form();
+        $rows = array_column($form->getPhpValues()['upgrade_calculation_version']['packages'], null, 'package');
+
+        $of = static fn (string $package): array => array_intersect_key($rows[$package], array_flip(['status', 'minVersion', 'targetVersion', 'maxHours', 'notes']));
+        self::assertEquals(['status' => 'compatible', 'minVersion' => '3.1.9', 'targetVersion' => '4.1.4', 'maxHours' => '', 'notes' => "Attention! Big version jump\n\n- Possibly breaking changes\n- Install/upgrade and test"], $of('a_behind'), 'the update is still to estimate');
+        self::assertEquals(['status' => 'compatible', 'minVersion' => '3.1.9', 'targetVersion' => '4.1.4', 'maxHours' => '0.00', 'notes' => 'No update needed, at most the latest release of this major version.'], $of('b_current'));
+    }
+
+    public function testWhoDoesARowIsOnlyShownInOldVersions(): void
+    {
+        $site = $this->typo3Site();
+        $this->entityManager->persist($calculation = new UpgradeCalculation($site, 13, 14));
+        $this->entityManager->persist(new UpgradeCalculationVersion(
+            calculation: $calculation, author: 'PM', hourlyRate: 100, managementPercent: 10, final: false,
+            items: [new UpgradeItem(UpgradeSection::Positions, 'Core upgrade', assignee: 'Junior')],
+            note: null, remarks: null,
+        ));
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $this->client->request('GET', '/calculations/'.$calculation->getId());
+        self::assertSelectorTextContains('#upgrade-positions tbody', 'Junior');
+
+        $crawler = $this->client->request('GET', '/calculations/'.$calculation->getId().'/edit');
+        $this->client->submit($crawler->selectButton('Save as new version')->form(['upgrade_calculation_version[author]' => 'PM']));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#upgrade-positions tbody', 'Core upgrade');
+        self::assertSelectorTextNotContains('#upgrade-positions tbody', 'Junior');
     }
 
     public function testRefreshLeavesRowsInTheirSection(): void

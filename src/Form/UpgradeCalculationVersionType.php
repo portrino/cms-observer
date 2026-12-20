@@ -112,6 +112,7 @@ class UpgradeCalculationVersionType extends AbstractType
         }
         foreach ($items as $item) {
             $row = $item->toArray();
+            unset($row['assignee']); // no longer edited, so a new version doesn't take it over
             if (in_array(UpgradeCalculationRefresher::key($item), $review, true)) {
                 $row['review'] = '1'; // changed by a refresh: checked before saving
             }

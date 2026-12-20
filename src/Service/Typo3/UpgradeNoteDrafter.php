@@ -32,12 +32,13 @@ final readonly class UpgradeNoteDrafter
      */
     public function draft(UpgradeItemStatus $status, string $installed, ?string $target, array $versions, int $targetMajor): array
     {
-        return match ($status) {
-            UpgradeItemStatus::Blocker => self::note(UpgradeNoteLevel::Danger, $this->translator->trans('calculation.note.no_compatible', ['major' => $targetMajor]), meaning: 'no_compatible'),
-            UpgradeItemStatus::Compatible, UpgradeItemStatus::UpdateFirst, UpgradeItemStatus::Update => null === $target || $target === $installed
-                ? self::note(UpgradeNoteLevel::Success, $this->translator->trans('calculation.note.latest'), 0.0, 'latest')
-                : $this->updateNote($installed, $target, $versions),
-            default => self::note(null, null),
+        return match (true) {
+            UpgradeItemStatus::Blocker === $status => self::note(UpgradeNoteLevel::Danger, $this->translator->trans('calculation.note.no_compatible', ['major' => $targetMajor]), meaning: 'no_compatible'),
+            !in_array($status, [UpgradeItemStatus::Compatible, UpgradeItemStatus::UpdateFirst, UpgradeItemStatus::Update], true) => self::note(null, null),
+            null === $target || $target === $installed => self::note(UpgradeNoteLevel::Success, $this->translator->trans('calculation.note.latest'), 0.0, 'latest'),
+            // of the latest major already: its newer releases come with the maintenance
+            UpgradeItemStatus::Compatible === $status && (int) $target === (int) $installed => self::note(UpgradeNoteLevel::Success, $this->translator->trans('calculation.note.patch_only'), 0.0, 'patch_only'),
+            default => $this->updateNote($installed, $target, $versions),
         };
     }
 

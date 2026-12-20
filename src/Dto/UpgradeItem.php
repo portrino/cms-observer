@@ -26,6 +26,7 @@ final readonly class UpgradeItem
         public ?float $minHours = null,
         public ?float $maxHours = null,
         public ?string $notes = null,
+        // only in versions from before the column was dropped
         public ?string $assignee = null,
         public ?UpgradeNoteLevel $noteLevel = null,
         // a position that stands for the hours of a package section, placed among the positions
@@ -34,7 +35,7 @@ final readonly class UpgradeItem
         public ?string $preset = null,
         /** @var list<string> not stored: the fingerprint for each package section, the row may stand in either */
         public array $presets = [],
-        // not stored: the lowest version that fits the target core, also when a compatible one is installed
+        // the lowest version that fits the target core, also when a compatible one is installed
         public ?string $minVersion = null,
     ) {
     }
@@ -112,6 +113,7 @@ final readonly class UpgradeItem
             self::stringOf($data, 'assignee'),
             UpgradeNoteLevel::tryFrom((string) ($data['noteLevel'] ?? '')),
             preset: self::stringOf($data, 'preset'),
+            minVersion: self::stringOf($data, 'minVersion'),
         );
     }
 
@@ -135,6 +137,7 @@ final readonly class UpgradeItem
             'noteLevel' => $this->noteLevel?->value,
             'sumOf' => $this->sumOf?->value,
             'preset' => $this->preset,
+            'minVersion' => $this->minVersion,
         ];
     }
 

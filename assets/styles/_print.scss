@@ -81,4 +81,10 @@
     .table-responsive {
         overflow: visible;
     }
+
+    // wrap anywhere instead of running off the page
+    .upgrade-table .upgrade-notes {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
 }

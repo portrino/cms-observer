@@ -13,7 +13,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The rows of a version brought up to the project's latest report: package rows get their
  * installed and target version and to-do anew, but keep their section and place and what
- * people entered (hours, notes, assignee, label, a "Replace" or "Remove" decision). A row whose versions
+ * people entered (hours, notes, label, a "Replace" or "Remove" decision). A row whose versions
  * or to-do changed gets the fresh notes and their color instead, e.g. green once the
  * package was updated; the old ones stay in the previous version. Packages no longer
  * installed are left out, new ones added; rows without a package stay as they are.
@@ -97,9 +97,9 @@ final readonly class UpgradeCalculationRefresher
             $decided ? $item->status : $now->status,
             ...($judgedAnew ? self::freshHours($item, $now) : [$item->minHours, $item->maxHours]),
             notes: $judgedAnew ? $now->notes : $item->notes,
-            assignee: $item->assignee,
             noteLevel: $judgedAnew ? $now->noteLevel : $item->noteLevel,
             preset: $now->preset,
+            minVersion: $now->minVersion,
         );
     }
 

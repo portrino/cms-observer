@@ -33,8 +33,8 @@ maximum listed there is outdated.
   The prefilled positions are named in the language of whoever starts the
   calculation; the two sums always show in the reader's language.
 - **Third-party packages**: all packages but the agency's own. For
-  TYPO3 each extension gets the lowest version for the target major from the
-  TER and Packagist and a to-do: compatible, update before the core (a version supports
+  TYPO3 each extension gets the lowest (**Minimum**) and the newest version
+  (**Target**) for the target major from the TER and Packagist and a to-do: compatible, update before the core (a version supports
   both majors, e.g. in the monthly maintenance), update with the core,
   show-stopper (no version for the target yet) or check manually.
   "Replace" and "Remove" are set by hand. WordPress packages are checked
@@ -49,8 +49,10 @@ maximum listed there is outdated.
   yet). Notes, the calculation notes in the head and the remarks below the
   totals are written in Markdown.
   For TYPO3 a package row starts with a note and color: 0 hours and green
-  when the latest compatible version is installed, red without a version
-  for the target major, else the update with what its changelog says. The
+  when a compatible version of the package's latest compatible major is
+  installed, red without a version for the target major, else the update
+  with what its changelog says. So a compatible package that is a major
+  behind keeps its update: after the upgrade all should be up to date. The
   changelog is the TER upload comments of the versions crossed and, with
   `GITHUB_API_TOKEN` set, their commits on GitHub marked "!!!" (ADR-0007);
   a new major of the package is yellow too. Refreshing a calculation
@@ -85,8 +87,7 @@ customer; later versions are still possible.
   and rows stay in their section and place,
   packages no longer installed are left out and new ones added. Nothing is
   saved until the result is saved as a new version.
-- **Print / PDF** prints the calculation with its changelog, without who does
-  which row.
+- **Print / PDF** prints the calculation with its changelog.
 
 ## Hourly rate and project management
 

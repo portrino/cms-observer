@@ -76,11 +76,10 @@
                             <tr>
                                 <th class="upgrade-col-handle"><span class="visually-hidden">{{ 'calculation.order'|trans }}</span></th>
                                 <th>{{ (package ? 'calculation.package' : 'calculation.position')|trans }}</th>
-                                {% if package %}<th>{{ 'calculation.installed'|trans }}</th><th>{{ 'calculation.target'|trans }}</th><th>{{ 'calculation.todo'|trans }}</th>{% endif %}
+                                {% if package %}<th>{{ 'calculation.installed'|trans }}</th><th>{{ 'calculation.minimum'|trans }}</th><th>{{ 'calculation.target'|trans }}</th><th>{{ 'calculation.todo'|trans }}</th>{% endif %}
                                 <th>{{ 'calculation.min_h'|trans }}</th>
                                 <th>{{ 'calculation.max_h'|trans }}</th>
                                 <th>{{ 'calculation.notes'|trans }}</th>
-                                <th>{{ 'calculation.by'|trans }}</th>
                                 <th class="upgrade-col-actions"><span class="visually-hidden">{{ 'calculation.actions'|trans }}</span></th>
                             </tr>
                         </thead>

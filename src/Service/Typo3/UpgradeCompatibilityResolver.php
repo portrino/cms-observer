@@ -84,11 +84,11 @@ final readonly class UpgradeCompatibilityResolver implements CompatibilityResolv
         // the agency's own packages are its work to upgrade, published or not
         $section = $settings->isAgencyPackage($composerName) ? UpgradeSection::OwnPackages : UpgradeSection::Packages;
 
-        [$status, $target] = match (true) {
+        [$status, $target, $minVersion] = match (true) {
             // neither in the TER nor on Packagist; also a package whose sync hasn't come up yet
-            [] === $versions => [UpgradeItemStatus::Manual, null],
+            [] === $versions => [UpgradeItemStatus::Manual, null, null],
             // e.g. "dev-main": can't be compared with released versions
-            !VersionUtility::isRelease($installed) => [UpgradeItemStatus::Manual, null],
+            !VersionUtility::isRelease($installed) => [UpgradeItemStatus::Manual, null, null],
             default => self::judgeRelease($installed, $versions, $currentMajor, $targetMajor),
         };
 
@@ -106,39 +106,40 @@ final readonly class UpgradeCompatibilityResolver implements CompatibilityResolv
             maxHours: $note['hours'],
             notes: $note['notes'],
             noteLevel: $note['noteLevel'],
-            // newest first, so the last one is the lowest
-            minVersion: UpgradeItemStatus::Compatible === $status
-                ? array_find(array_reverse($versions), static fn (ExtensionVersion $v): bool => $v->supports($targetMajor))?->version
-                : $target,
+            minVersion: $minVersion,
         )->withPreset($note['meaning']);
     }
 
     /**
-     * The to-do for an installed release, and the version to update to.
+     * The to-do for an installed release, the version to update to (the newest, after the upgrade
+     * all should be up to date) and the lowest one that would do.
      *
      * @param non-empty-list<ExtensionVersion> $versions newest first, from the TER and Packagist
      *
-     * @return array{UpgradeItemStatus, ?string}
+     * @return array{UpgradeItemStatus, ?string, ?string}
      */
     private static function judgeRelease(string $installed, array $versions, int $currentMajor, int $targetMajor): array
     {
-        // newest first, so the last one is the lowest version to update to
+        // newest first, so the last one is the lowest
         $forTarget = array_values(array_filter($versions, static fn (ExtensionVersion $v): bool => version_compare($v->version, $installed, '>') && $v->supports($targetMajor)));
         if (true === array_find($versions, static fn (ExtensionVersion $v): bool => $v->version === $installed)?->supports($targetMajor)) {
-            // already compatible: the newest version for the target major, if there's a newer one
-            return [UpgradeItemStatus::Compatible, [] !== $forTarget ? $forTarget[0]->version : $installed];
+            // down to the first one without support: before it only ancient versions open to any TYPO3 ("*") are left
+            $upToInstalled = array_values(array_filter($versions, static fn (ExtensionVersion $v): bool => version_compare($v->version, $installed, '<=')));
+            $gap = array_find_key($upToInstalled, static fn (ExtensionVersion $v): bool => !$v->supports($targetMajor)) ?? count($upToInstalled);
+
+            return [UpgradeItemStatus::Compatible, $forTarget[0]->version ?? $installed, $upToInstalled[$gap - 1]->version];
         }
 
         $forBoth = array_filter($forTarget, static fn (ExtensionVersion $v): bool => $v->supports($currentMajor));
         if ([] !== $forBoth) {
-            return [UpgradeItemStatus::UpdateFirst, end($forBoth)->version];
+            return [UpgradeItemStatus::UpdateFirst, reset($forBoth)->version, end($forBoth)->version];
         }
         if ([] !== $forTarget) {
-            return [UpgradeItemStatus::Update, end($forTarget)->version];
+            return [UpgradeItemStatus::Update, $forTarget[0]->version, end($forTarget)->version];
         }
 
         // without TYPO3 versions on the newest release there's nothing to judge by
-        return [[] === $versions[0]->typo3MajorVersions ? UpgradeItemStatus::Manual : UpgradeItemStatus::Blocker, null];
+        return [[] === $versions[0]->typo3MajorVersions ? UpgradeItemStatus::Manual : UpgradeItemStatus::Blocker, null, null];
     }
 
     /**

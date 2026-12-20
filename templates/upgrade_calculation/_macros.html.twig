@@ -66,6 +66,7 @@
         </td>
         {% if package %}
             <td class="upgrade-col-version">{{ form_widget(entry.installedVersion, sm) }}</td>
+            <td class="upgrade-col-minimum"><span class="form-control-plaintext form-control-sm">{{ entry.minVersion.vars.value ?: '–' }}</span>{{ form_widget(entry.minVersion) }}</td>
             <td class="upgrade-col-version upgrade-col-target">{{ form_widget(entry.targetVersion, sm) }}</td>
             <td class="upgrade-col-status">{{ form_widget(entry.status, {attr: {class: 'form-select form-select-sm'}}) }}</td>
         {% endif %}
@@ -93,7 +94,6 @@
                 </template>
             {% endif %}
         </td>
-        <td class="upgrade-col-text">{{ form_widget(entry.assignee, sm) }}</td>
         <td class="upgrade-col-actions">
             {% if not sumOf %}
                 <button type="button" class="btn btn-sm btn-outline-neutral" data-action="form-collection#remove" aria-label="{{ 'calculation.remove_row'|trans }}">{{ icon('trash') }}</button>

@@ -1214,6 +1214,10 @@
         <source>calculation.installed</source>
         <target>Installed</target>
       </trans-unit>
+      <trans-unit id="calculation.minimum" resname="calculation.minimum">
+        <source>calculation.minimum</source>
+        <target>Minimum</target>
+      </trans-unit>
       <trans-unit id="calculation.target" resname="calculation.target">
         <source>calculation.target</source>
         <target>Target</target>
@@ -1621,6 +1625,10 @@
       <trans-unit id="calculation.note.latest" resname="calculation.note.latest">
         <source>calculation.note.latest</source>
         <target>Latest compatible version already in use</target>
+      </trans-unit>
+      <trans-unit id="calculation.note.patch_only" resname="calculation.note.patch_only">
+        <source>calculation.note.patch_only</source>
+        <target>No update needed, at most the latest release of this major version.</target>
       </trans-unit>
       <trans-unit id="calculation.note.no_compatible" resname="calculation.note.no_compatible">
         <source>calculation.note.no_compatible</source>

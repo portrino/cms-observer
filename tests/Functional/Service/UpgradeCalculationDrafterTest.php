@@ -34,6 +34,7 @@ class UpgradeCalculationDrafterTest extends KernelTestCase
     {
         $site = $this->site(CmsType::Typo3, '13.4.20', [
             'compatible' => '2.0.0',
+            'compatible_behind' => '1.0.0',
             'compatible_outdated' => '1.0.0',
             'update_first' => '1.0.0',
             'update' => '1.0.0',
@@ -43,10 +44,11 @@ class UpgradeCalculationDrafterTest extends KernelTestCase
             'site_package' => '1.0.0',
         ]);
         $this->terVersions('compatible', ['2.0.0' => '13, 14']);
-        $this->terVersions('compatible_outdated', ['1.0.0' => '13, 14', '1.1.0' => '13, 14', '1.2.0' => '14', '2.0.0' => '15'], [
+        $this->terVersions('compatible_behind', ['1.0.0' => '13, 14', '1.1.0' => '13, 14', '2.0.0' => '14', '3.0.0' => '15'], [
             '1.1.0' => "[!!!][TASK] Drop the\nlegacy plugin",
-            '1.2.0' => '[BUGFIX] Fix the list view',
+            '2.0.0' => '[BUGFIX] Fix the list view',
         ]);
+        $this->terVersions('compatible_outdated', ['1.0.0' => '13, 14', '1.2.0' => '14', '2.0.0' => '15']);
         $this->terVersions('update_first', ['1.0.0' => '12, 13', '1.1.0' => '13, 14', '1.2.0' => '13, 14', '2.0.0' => '14']);
         $this->terVersions('update', ['1.0.0' => '13', '2.0.0' => '14', '2.1.0' => '14']);
         $this->terVersions('blocker', ['1.0.0' => '12, 13', '1.1.0' => '13']);
@@ -69,20 +71,22 @@ class UpgradeCalculationDrafterTest extends KernelTestCase
         $packages = $labels = [];
         foreach ($items as $item) {
             if (null !== $item->package) {
-                $packages[$item->package] = [$item->section, $item->status, $item->targetVersion];
+                $packages[$item->package] = [$item->section, $item->status, $item->targetVersion, $item->minVersion];
                 $labels[$item->package] = $item->label;
             }
         }
         self::assertSame([
-            'blocker' => [UpgradeSection::Packages, UpgradeItemStatus::Blocker, null],
-            'compatible' => [UpgradeSection::Packages, UpgradeItemStatus::Compatible, '2.0.0'],
-            // the newest version for TYPO3 14, not the one for 15
-            'compatible_outdated' => [UpgradeSection::Packages, UpgradeItemStatus::Compatible, '1.2.0'],
-            'dev_branch' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null],
-            'no_data' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null],
-            'site_package' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null],
-            'update' => [UpgradeSection::Packages, UpgradeItemStatus::Update, '2.0.0'],
-            'update_first' => [UpgradeSection::Packages, UpgradeItemStatus::UpdateFirst, '1.1.0'],
+            'blocker' => [UpgradeSection::Packages, UpgradeItemStatus::Blocker, null, null],
+            'compatible' => [UpgradeSection::Packages, UpgradeItemStatus::Compatible, '2.0.0', '2.0.0'],
+            // a major behind: the newest version for TYPO3 14, not the one for 15
+            'compatible_behind' => [UpgradeSection::Packages, UpgradeItemStatus::Compatible, '2.0.0', '1.0.0'],
+            // only a newer minor version for TYPO3 14
+            'compatible_outdated' => [UpgradeSection::Packages, UpgradeItemStatus::Compatible, '1.2.0', '1.0.0'],
+            'dev_branch' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null, null],
+            'no_data' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null, null],
+            'site_package' => [UpgradeSection::Packages, UpgradeItemStatus::Manual, null, null],
+            'update' => [UpgradeSection::Packages, UpgradeItemStatus::Update, '2.1.0', '2.0.0'],
+            'update_first' => [UpgradeSection::Packages, UpgradeItemStatus::UpdateFirst, '1.2.0', '1.1.0'],
         ], $packages);
         self::assertSame('vendor/compatible', $labels['compatible'], 'composer name from TER without one in the report');
         self::assertSame('blocker', $labels['blocker'], 'the key without any composer name');
@@ -99,10 +103,11 @@ class UpgradeCalculationDrafterTest extends KernelTestCase
         self::assertSame([UpgradeNoteLevel::Warning, "Attention! Big version jump\n\n- Possibly breaking changes\n- Install/upgrade and test", null, null], $notes['update'], 'a new major, 2.0.0 without an upload comment');
         self::assertSame([
             UpgradeNoteLevel::Warning,
-            "- Breaking changes according to the changelog\n  - **1.1.0**: [!!!][TASK] Drop the legacy plugin\n- Install/upgrade and test",
+            "Attention! Big version jump\n\n- Breaking changes according to the changelog\n  - **1.1.0**: [!!!][TASK] Drop the legacy plugin\n- Install/upgrade and test",
             null,
             null,
-        ], $notes['compatible_outdated'], 'only the comments that mention breaking changes, on one line');
+        ], $notes['compatible_behind'], 'only the comments that mention breaking changes, on one line');
+        self::assertSame([UpgradeNoteLevel::Success, 'No update needed, at most the latest release of this major version.', 0.0, 0.0], $notes['compatible_outdated']);
         self::assertSame([null, null, null, null], $notes['no_data'], 'nothing to judge by');
     }
 
@@ -140,12 +145,12 @@ class UpgradeCalculationDrafterTest extends KernelTestCase
             }
         }
 
-        self::assertSame([UpgradeSection::Packages, UpgradeItemStatus::Update, '4.0.0', UpgradeNoteLevel::Warning], $items['http2'], 'with the core, a new major of the package');
+        self::assertSame([UpgradeSection::Packages, UpgradeItemStatus::Update, '4.1.0', UpgradeNoteLevel::Warning], $items['http2'], 'with the core, a new major of the package');
         self::assertSame("Attention! Big version jump\n\n- Breaking changes according to the changelog\n  - **4.0.0**: [!!!\\[TASK\\] change requirements](https://github.com/b13/http2/commit/aaa)\n- Install/upgrade and test", $notes['http2'] ?? null, 'the breaking commit from GitHub, linked');
         self::assertSame([UpgradeSection::Packages, UpgradeItemStatus::Compatible, '1.0.0', UpgradeNoteLevel::Success], $items['packagist_only'], 'a third-party package, though not in the TER');
-        self::assertSame("According to the changelog no special upgrade steps needed\n\n- Install/upgrade and test", $notes['minor_update'] ?? null, 'every version crossed checked on GitHub');
+        self::assertSame('No update needed, at most the latest release of this major version.', $notes['minor_update'] ?? null);
         self::assertSame([UpgradeSection::Packages, UpgradeItemStatus::Compatible, '2.0.0', UpgradeNoteLevel::Success], $items['major_checked'], 'a new major without breaking changes, as every version tells');
-        self::assertSame("According to the changelog no special upgrade steps needed\n\n- Install/upgrade and test", $notes['major_checked'] ?? null);
+        self::assertSame("According to the changelog no special upgrade steps needed\n\n- Install/upgrade and test", $notes['major_checked'] ?? null, 'every version crossed checked on GitHub');
     }
 
     public function testTargetsAreTheKnownMajorsAboveTheCurrentOne(): void
