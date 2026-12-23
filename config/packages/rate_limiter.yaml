@@ -6,3 +6,13 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '15 minutes'
+        # requests to the MCP endpoint (ADR-0010): per API token against a runaway agent,
+        # per IP against guessing tokens; no protection against DDoS, that is the web server's job
+        mcp_token:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+        mcp_ip:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'

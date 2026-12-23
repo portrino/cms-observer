@@ -1774,6 +1774,50 @@
         <source>settings.appearance</source>
         <target>Appearance</target>
       </trans-unit>
+      <trans-unit id="settings.api_tokens" resname="settings.api_tokens">
+        <source>settings.api_tokens</source>
+        <target>API tokens</target>
+      </trans-unit>
+      <trans-unit id="settings.api_tokens_intro" resname="settings.api_tokens_intro">
+        <source>settings.api_tokens_intro</source>
+        <target>With an API token, an AI agent such as Claude reads the data of the Observer through its MCP server at {url}, read-only. Send the token as "Authorization: Bearer &lt;token&gt;"; docs/mcp.md explains the setup.</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_name" resname="settings.api_token_name">
+        <source>settings.api_token_name</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_name_help" resname="settings.api_token_name_help">
+        <source>settings.api_token_name_help</source>
+        <target>Where the token is used, e.g. "Claude Code on my laptop"</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_create" resname="settings.api_token_create">
+        <source>settings.api_token_create</source>
+        <target>Create token</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_shown_once" resname="settings.api_token_shown_once">
+        <source>settings.api_token_shown_once</source>
+        <target>API token – copy it now, it will not be shown again:</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_created" resname="settings.api_token_created">
+        <source>settings.api_token_created</source>
+        <target>created {date}</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_used" resname="settings.api_token_used">
+        <source>settings.api_token_used</source>
+        <target>last used {date}</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_unused" resname="settings.api_token_unused">
+        <source>settings.api_token_unused</source>
+        <target>not used yet</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_revoke" resname="settings.api_token_revoke">
+        <source>settings.api_token_revoke</source>
+        <target>Revoke</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_revoked" resname="settings.api_token_revoked">
+        <source>settings.api_token_revoked</source>
+        <target>The token was revoked.</target>
+      </trans-unit>
       <trans-unit id="settings.planning" resname="settings.planning">
         <source>settings.planning</source>
         <target>Planning</target>

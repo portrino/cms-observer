@@ -20,6 +20,12 @@ security:
             stateless: true
             access_token:
                 token_handler: App\Security\SiteAccessTokenHandler
+        # AI agents read the Observer's data with an API token of a user (ADR-0010)
+        mcp:
+            pattern: ^/mcp
+            stateless: true
+            access_token:
+                token_handler: App\Security\ApiAccessTokenHandler
         main:
             lazy: true
             provider: app_user_provider
@@ -58,6 +64,7 @@ security:
         - { path: ^/logout, roles: PUBLIC_ACCESS, requires_channel: https }
         - { path: ^/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS, requires_channel: https }
         - { path: ^/api/, roles: ROLE_SITE, requires_channel: https }
+        - { path: ^/mcp, roles: ROLE_USER, requires_channel: https }
         - { path: ^/login, roles: PUBLIC_ACCESS, requires_channel: https }
         - { path: ^/, roles: ROLE_USER, requires_channel: https }
 

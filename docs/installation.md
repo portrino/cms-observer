@@ -35,7 +35,7 @@ settings, checks them and writes `.env.local`:
 
 | Setting | Variable | Notes |
 |---|---|---|
-| Public URL of the Observer | `DEFAULT_URI` | used for the links in the mails |
+| Public URL of the Observer | `DEFAULT_URI` | used for the links in the mails and as the only host the [MCP server](mcp.md) answers for |
 | Database URL | `DATABASE_URL` | e.g. `mysql://user:pass@127.0.0.1:3306/observer`; the server version is detected and added, the database is created if it doesn't exist |
 | Mailer DSN | `MAILER_DSN` | e.g. `smtp://user:pass@smtp.example.com:587` |
 | Sender address | `MAILER_FROM_ADDRESS` | defaults to `no-reply@<host of the URL>` |

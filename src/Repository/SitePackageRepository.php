@@ -61,6 +61,21 @@ class SitePackageRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return SitePackage[] the installations of a package, by its name (extension key, slug) or Composer name
+     */
+    public function findByNameOrComposerName(string $name): array
+    {
+        return $this->createQueryBuilder('se')
+            ->addSelect('s')
+            ->join('se.site', 's')
+            ->where('LOWER(se.name) = :name OR LOWER(se.composerName) = :name')
+            ->setParameter('name', mb_strtolower(trim($name)))
+            ->orderBy('s.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Aggregates each site's packages into a single insecure/outdated
      * tri-state (true if any package is, false if all known are not, null
      * if none are resolved yet) - for the dashboard list's compact status

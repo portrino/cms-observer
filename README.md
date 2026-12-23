@@ -31,6 +31,7 @@ pull request, see [supporting another CMS](docs/clients.md#supporting-another-cm
 - [**Email notifications**](docs/configuration.md#email): one summary mail per run for every new finding, never one mail per site
 - [**Change history**](docs/clients.md#what-a-report-changes): when which core, PHP, database or package version changed, and when something became insecure
 - [**Upgrade calculations**](docs/upgrade-calculations.md): effort and price of a major core upgrade from the latest report, versioned, comparable and printable
+- [**MCP server for AI agents**](docs/mcp.md): ask Claude or another agent which projects use a package, are insecure or can't be upgraded yet, read-only with API tokens
 - [**English and German**](docs/configuration.md#language): each user picks the language, mails follow it
 - [**Staging-safe reports**](docs/clients.md#domain-check): reports from another domain, e.g. a staging copy with the production token, are rejected
 
@@ -91,6 +92,7 @@ database, then `app:demo:seed --write-snapshot`.
 | [Data sources](docs/data-sources.md) | Where the release and vulnerability data comes from and how sites are rated |
 | [Upgrade calculations](docs/upgrade-calculations.md) | Calculating major upgrades, versions, refreshing from the latest report |
 | [Clients](docs/clients.md) | The report API, tokens, the domain check, supporting another CMS |
+| [MCP server](docs/mcp.md) | Read access for AI agents such as Claude, API tokens, the tools |
 | [Contributing](CONTRIBUTING.md) | Local setup with DDEV, tests, code style, pull requests |
 
 ## 💎 Credits
