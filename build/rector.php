@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\Config\RectorConfig;
+use Rector\Symfony\Symfony80\Rector\MethodCall\AddDefaultProtocolToUrlTypeRector;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\ValueObject\PhpVersion;
@@ -24,6 +25,9 @@ return RectorConfig::configure()
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
             __DIR__ . '/../src/Service/Wordpress/PluginSynchronizer.php',
         ],
+        // Meant for the upgrade to Symfony 8, where UrlType's default_protocol became null; the
+        // forms rely on that default, "http" would put http:// in front of a URL without scheme
+        AddDefaultProtocolToUrlTypeRector::class,
     ])
     ->withPhpSets()
     // uncomment to reach your current PHP version

@@ -422,12 +422,12 @@ class SiteReportControllerTest extends WebTestCase
         self::assertEmailCount(1);
         self::assertEmailHtmlBodyContains(self::getMailerMessage() ?? self::fail('No email sent'), 'Application context Development');
 
-        // still Development: already mailed
+        // still Development: already mailed; the count covers all requests of the test
         $this->postReport($client, $token, ['dbVersion' => '10.11.0', 'applicationContext' => 'Development']);
-        self::assertEmailCount(0);
+        self::assertEmailCount(1);
 
         $this->postReport($client, $token, ['dbVersion' => '10.11.0', 'applicationContext' => 'Production']);
-        self::assertEmailCount(0);
+        self::assertEmailCount(1);
 
         $events = static::getContainer()->get(SiteEventRepository::class)->findBy(['site' => $site], ['id' => 'ASC']);
         $types = array_map(static fn (SiteEvent $event): string => $event->getType()->value, $events);

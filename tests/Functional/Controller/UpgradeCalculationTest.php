@@ -348,6 +348,7 @@ class UpgradeCalculationTest extends WebTestCase
         self::assertNotNull($calculation);
 
         // later report: news updated, one extension gone, a new one installed
+        $this->entityManager = $this->currentEntityManager();
         $packages = $this->entityManager->getRepository(SitePackage::class);
         $packages->findOneBy(['site' => $site->getId(), 'name' => 'news'])?->update('News', '14.0.0', true, 'georgringer/news');
         $this->entityManager->remove($packages->findOneBy(['site' => $site->getId(), 'name' => 'gone_ext']) ?? throw new \LogicException());
@@ -679,6 +680,15 @@ class UpgradeCalculationTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    /**
+     * Each request of the client reboots the kernel, which resets the entity manager of the
+     * previous container: changes after a request go through the current one.
+     */
+    private function currentEntityManager(): EntityManagerInterface
+    {
+        return static::getContainer()->get(EntityManagerInterface::class);
+    }
+
     private function calculationOf(Site $site): ?UpgradeCalculation
     {
         return $this->entityManager->getRepository(UpgradeCalculation::class)->findOneBy(['site' => $site]);
@@ -698,6 +708,7 @@ class UpgradeCalculationTest extends WebTestCase
         $this->createCalculation($site, 'JD');
         $calculation = $this->calculationOf($site) ?? throw new \LogicException('No calculation saved');
 
+        $this->entityManager = $this->currentEntityManager();
         $this->entityManager->getRepository(PackagistVersion::class)->findOneBy(['packageName' => 'b13/http2', 'version' => '4.0.0'])
             ?->recordBreakingCommits([['sha' => 'aaa', 'subject' => '!!![TASK] change requirements', 'url' => 'https://github.com/b13/http2/commit/aaa']]);
         $this->entityManager->flush();
