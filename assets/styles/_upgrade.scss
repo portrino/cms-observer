@@ -50,6 +50,14 @@
         color: var(--bs-secondary-color);
     }
 
+    // as high as the inputs of the row, their icon alone would make them higher
+    .upgrade-handle,
+    .upgrade-col-actions > .btn {
+        display: inline-flex;
+        align-items: center;
+        height: $input-height-sm;
+    }
+
     // the row being dragged
     .upgrade-dragging {
         opacity: 0.5;

@@ -63,6 +63,8 @@ test('rows of a calculation can be added and removed before saving', async ({ pa
         const addRow = await card.getByRole('button', { name: 'Add row' }).boundingBox();
         const remove = await card.getByRole('button', { name: 'Remove row' }).first().boundingBox();
         expect(Math.round(remove!.x + remove!.width), `remove button of ${section}`).toBe(Math.round(addRow!.x + addRow!.width));
+        const input = await card.locator('tbody .form-control-sm').first().boundingBox();
+        expect(remove!.height, `remove button of ${section} as high as the inputs`).toBe(input!.height);
     }
 
     // collapsed when the settings have default rates, as the demo seed's do
