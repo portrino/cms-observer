@@ -1,0 +1,3 @@
+# .ddev/web-build/Dockerfile.php-upgrade
+# Safe to keep; you can delete it after upgrading DDEV
+RUN (apt-get update || true) && apt-get install -y --only-upgrade 'php*'
