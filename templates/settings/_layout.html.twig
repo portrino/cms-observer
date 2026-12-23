@@ -14,6 +14,7 @@
                 app_settings_account: {icon: 'user-shield', label: 'settings.account'},
                 app_settings_appearance: {icon: 'brush', label: 'settings.appearance'},
                 app_settings_planning: {icon: 'table-2', label: 'settings.planning'},
+                app_settings_api_tokens: {icon: 'key-round', label: 'settings.api_tokens'},
             } %}
                 <a class="nav-link d-flex align-items-center gap-2 {{ currentRoute == route ? 'active' }}" href="{{ path(route) }}" {{ currentRoute == route ? 'aria-current="page"' }}>{{ icon(item.icon) }} {{ item.label|trans }}</a>
             {% endfor %}

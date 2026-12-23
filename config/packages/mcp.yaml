@@ -1,0 +1,12 @@
+# Read access of AI agents to the Observer's data, with an API token of a user (ADR-0010,
+# docs/mcp.md); the firewall in security.yaml authenticates the requests
+mcp:
+    servers:
+        observer:
+            name: CMS Observer
+            description: Read-only access to the projects monitored by this CMS Observer
+            registry: ['App\Mcp\']
+            http:
+                path: /mcp
+                # protection against DNS rebinding: only requests to the Observer's own host
+                allowed_hosts: ['%env(key:host:url:DEFAULT_URI)%']

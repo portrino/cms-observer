@@ -23,7 +23,7 @@ class AccountControllerTest extends WebTestCase
         self::assertResponseRedirects('/settings/account');
 
         $crawler = $client->followRedirect();
-        self::assertSame(['Account & Security', 'Appearance', 'Planning'], $crawler->filter('nav[aria-label="Settings"] a')->each(static fn (Crawler $link): string => trim($link->text())));
+        self::assertSame(['Account & Security', 'Appearance', 'Planning', 'API tokens'], $crawler->filter('nav[aria-label="Settings"] a')->each(static fn (Crawler $link): string => trim($link->text())));
         self::assertSelectorTextContains('nav[aria-label="Settings"] a.active[aria-current="page"]', 'Account & Security');
         self::assertSelectorNotExists('.sidebar-user a[href="/profile"]', 'the user menu only links the settings');
 

@@ -1774,6 +1774,50 @@
         <source>settings.appearance</source>
         <target>Darstellung</target>
       </trans-unit>
+      <trans-unit id="settings.api_tokens" resname="settings.api_tokens">
+        <source>settings.api_tokens</source>
+        <target>API-Tokens</target>
+      </trans-unit>
+      <trans-unit id="settings.api_tokens_intro" resname="settings.api_tokens_intro">
+        <source>settings.api_tokens_intro</source>
+        <target>Mit einem API-Token liest ein KI-Agent wie Claude die Daten des Observers über dessen MCP-Server unter {url}, nur lesend. Der Token wird als „Authorization: Bearer &lt;Token&gt;“ gesendet; die Einrichtung beschreibt docs/mcp.md.</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_name" resname="settings.api_token_name">
+        <source>settings.api_token_name</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_name_help" resname="settings.api_token_name_help">
+        <source>settings.api_token_name_help</source>
+        <target>Wo der Token genutzt wird, z. B. „Claude Code auf meinem Laptop“</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_create" resname="settings.api_token_create">
+        <source>settings.api_token_create</source>
+        <target>Token erstellen</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_shown_once" resname="settings.api_token_shown_once">
+        <source>settings.api_token_shown_once</source>
+        <target>API-Token – jetzt kopieren, er wird nicht noch einmal angezeigt:</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_created" resname="settings.api_token_created">
+        <source>settings.api_token_created</source>
+        <target>erstellt am {date}</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_used" resname="settings.api_token_used">
+        <source>settings.api_token_used</source>
+        <target>zuletzt genutzt am {date}</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_unused" resname="settings.api_token_unused">
+        <source>settings.api_token_unused</source>
+        <target>noch nicht genutzt</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_revoke" resname="settings.api_token_revoke">
+        <source>settings.api_token_revoke</source>
+        <target>Widerrufen</target>
+      </trans-unit>
+      <trans-unit id="settings.api_token_revoked" resname="settings.api_token_revoked">
+        <source>settings.api_token_revoked</source>
+        <target>Der Token wurde widerrufen.</target>
+      </trans-unit>
       <trans-unit id="settings.planning" resname="settings.planning">
         <source>settings.planning</source>
         <target>Planung</target>
