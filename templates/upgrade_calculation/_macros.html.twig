@@ -20,6 +20,12 @@
     {%- endif -%}
 {%- endmacro %}
 
+{# A row's effort as "2–4", or "2" if both are the same, in an edit form #}
+{% macro hour_range(min, max) -%}
+    {%- set range = [min, max]|filter(h => h is not null)|map(h => h|format_number)|reduce((list, h) => h in list ? list : list|merge([h]), []) -%}
+    {{- range is empty ? '–' : range|join('–') -}}
+{%- endmacro %}
+
 {# The first line of a row's notes in its color; opens the note dialog #}
 {% macro note_preview(text, level) %}
     {# first line without Markdown marks, like note_editor_controller.js #}
@@ -30,14 +36,16 @@
 {% endmacro %}
 
 {# One editable row of a calculation form; also renders the prototype for new rows #}
-{% macro form_row(entry, package, previousItems = []) %}
+{% macro form_row(entry, package, previousItems = [], estimates = []) %}
     {% set sm = {attr: {class: 'form-control form-control-sm'}} %}
     {# a position standing for a package section: label and hours come from that section, it can't be removed #}
     {% set sumOf = entry.sumOf is defined ? entry.sumOf.vars.value : null %}
     {# a row a refresh added or changed: someone checks it before saving; its previous version, if it had one #}
     {% set changed = '1' == entry.review.vars.value %}
     {% set previous = changed and package ? previousItems[(entry.packageType.vars.value ?? '') ~ '|' ~ entry.package.vars.value] ?? null : null %}
-    <tr data-form-collection-row class="{{ [sumOf ? 'upgrade-sum-row', changed ? 'upgrade-changed-row']|filter(c => c)|join(' ') }}">
+    {# a third-party package estimated in other projects' calculations, unless this row has the same hours: its notes may be taken over or not #}
+    {% set estimates = package ? (estimates[(entry.packageType.vars.value ?? '') ~ '|' ~ entry.package.vars.value] ?? [])|filter(estimate => estimate.item.minHours is not same as(entry.minHours.vars.data) or estimate.item.maxHours is not same as(entry.maxHours.vars.data)) : [] %}
+    <tr data-form-collection-row class="{{ [sumOf ? 'upgrade-sum-row', changed ? 'upgrade-changed-row', estimates ? 'upgrade-estimate-row']|filter(c => c)|join(' ') }}">
         <td class="upgrade-col-handle">
             <button type="button" class="btn btn-sm upgrade-handle" aria-label="{{ 'calculation.move_row'|trans }}"
                     data-action="pointerdown->form-collection#grab keydown->form-collection#key">{{ icon('grip-vertical') }}</button>
@@ -78,8 +86,7 @@
             <td class="upgrade-col-hours">{{ form_widget(entry.minHours, sm) }}{{ form_errors(entry.minHours) }}</td>
             <td class="upgrade-col-hours">{{ form_widget(entry.maxHours, sm) }}{{ form_errors(entry.maxHours) }}
                 {%- if previous and (previous.minHours is not same as(entry.minHours.vars.data) or previous.maxHours is not same as(entry.maxHours.vars.data)) %}
-                    <small class="text-muted d-block upgrade-previous-hours">{% set range = [previous.minHours, previous.maxHours]|filter(h => h is not null)|map(h => h|format_number)|reduce((list, h) => h in list ? list : list|merge([h]), []) %}
-                    {{- 'calculation.previous_hours'|trans({hours: range is empty ? '–' : range|join('–')}) }}</small>
+                    <small class="text-muted d-block upgrade-previous-hours">{{ 'calculation.previous_hours'|trans({hours: _self.hour_range(previous.minHours, previous.maxHours)}) }}</small>
                 {%- endif %}</td>
         {% endif %}
         <td class="upgrade-col-notes" data-note-editor-target="cell">
@@ -97,6 +104,29 @@
         <td class="upgrade-col-actions">
             {% if not sumOf %}
                 <button type="button" class="btn btn-sm btn-outline-neutral" data-action="form-collection#remove" aria-label="{{ 'calculation.remove_row'|trans }}">{{ icon('trash') }}</button>
+            {% endif %}
+            {% if estimates %}
+                {# across the whole row, below its fields (_upgrade.scss) #}
+                {% set first = estimates|first %}
+                <div class="upgrade-estimate small text-body-secondary">
+                    {# points out of the row above, which it belongs to #}
+                    {{ icon('corner-down-right') }}
+                    <span class="upgrade-estimate-text">
+                        {{- 'calculation.estimate_from'|trans }} <strong>{{ first.version.calculation.site.name }}</strong>: {{ _self.hour_range(first.item.minHours, first.item.maxHours) }} h
+                        {%- if first.item.installedVersion and first.item.targetVersion %} ({{ first.item.installedVersion }} → {{ first.item.targetVersion }}){% endif %}
+                        {%- if estimates|length > 1 %} · {{ 'calculation.more_estimates'|trans({count: estimates|length - 1}) }}{% endif -%}
+                    </span>
+                    <button type="button" class="btn btn-link btn-sm p-0" data-action="upgrade-estimate#open">{{ 'calculation.compare_estimate'|trans }}</button>
+                    {% for estimate in estimates %}
+                        {% set item = estimate.item %}
+                        {% set version = estimate.version %}
+                        <template data-estimate
+                                  data-label="{{ version.calculation.site.name }}, {{ version.createdAt|format_date('medium') }}{{ version.final ? ' (' ~ 'calculation.final'|trans ~ ')' }}: {{ _self.hour_range(item.minHours, item.maxHours) }} h"
+                                  data-project="{{ version.calculation.site.name }}" data-url="{{ path('upgrade_calculation_show', {id: version.calculation.id, version: version.id}) }}"
+                                  data-min-hours="{{ item.minHours }}" data-max-hours="{{ item.maxHours }}" data-installed-version="{{ item.installedVersion }}" data-target-version="{{ item.targetVersion }}"
+                                  data-status="{{ item.status ? item.status|trans }}" data-level="{{ item.noteLevel.value ?? '' }}"><textarea>{{ item.notes }}</textarea><div>{{ (item.notes ?? "")|markdown_to_html }}</div></template>
+                    {% endfor %}
+                </div>
             {% endif %}
         </td>
     </tr>

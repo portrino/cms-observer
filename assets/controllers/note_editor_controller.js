@@ -25,9 +25,19 @@ export default class extends Controller {
     }
 
     apply() {
-        const text = this.getText();
+        this.write(this.getText(), this.levelTarget.value);
+        this.modal.hide();
+    }
+
+    // the notes of an estimate that upgrade-estimate takes over replace the row's
+    takeEstimate({ detail: { row, text, level } }) {
+        this.cell = row.querySelector('[data-note-editor-target="cell"]');
+        this.write(text, level);
+    }
+
+    write(text, level) {
         this.field('text').value = text;
-        this.field('level').value = this.levelTarget.value;
+        this.field('level').value = level;
 
         // first line without Markdown marks, like the server renders the preview
         const firstLine = (text.split('\n').map((line) => line.trim()).find((line) => line) ?? '')
@@ -35,12 +45,10 @@ export default class extends Controller {
         const preview = this.field('preview');
         preview.querySelector('.upgrade-note-text').textContent = firstLine || preview.dataset.emptyText;
         preview.classList.remove('upgrade-note-success', 'upgrade-note-warning', 'upgrade-note-danger');
-        if (this.levelTarget.value) {
-            preview.classList.add(`upgrade-note-${this.levelTarget.value}`);
+        if (level) {
+            preview.classList.add(`upgrade-note-${level}`);
         }
         preview.classList.toggle('upgrade-note-empty', !firstLine);
-
-        this.modal.hide();
     }
 
     // a row a refresh changed: the notes of the previous version, collapsed, to merge them

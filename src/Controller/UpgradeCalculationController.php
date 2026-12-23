@@ -15,6 +15,7 @@ use App\Repository\AgencySettingsRepository;
 use App\Repository\UpgradeCalculationRepository;
 use App\Service\UpgradeCalculationDrafter;
 use App\Service\UpgradeCalculationRefresher;
+use App\Service\UpgradeEstimateFinder;
 use App\Service\UpgradeTotals;
 use App\Service\UpgradeVersionComparison;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,6 +37,7 @@ class UpgradeCalculationController extends AbstractController
     public function __construct(
         private readonly UpgradeCalculationDrafter $drafter,
         private readonly EntityManagerInterface $entityManager,
+        private readonly UpgradeEstimateFinder $estimateFinder,
     ) {
     }
 
@@ -84,6 +86,7 @@ class UpgradeCalculationController extends AbstractController
             'site' => $site,
             'title' => new TranslatableMessage('calculation.title.new', ['upgrade' => sprintf('%s %d → %d', $site->getType()->label(), (int) $site->getCurrentCoreVersion(), $target)]),
             'form' => $form,
+            'estimates' => $this->estimateFinder->find($site, $target),
             'cancelUrl' => $this->generateUrl('upgrade_calculation_index', ['id' => $site->getId()]),
         ]);
     }
@@ -181,6 +184,7 @@ class UpgradeCalculationController extends AbstractController
             'changes' => $changes,
             'previous' => $previous,
             'form' => $form,
+            'estimates' => $this->estimateFinder->find($calculation->getSite(), $calculation->getTargetMajor()),
             'cancelUrl' => $this->generateUrl('upgrade_calculation_show', ['id' => $calculation->getId(), 'version' => $base->getId()]),
         ]);
     }

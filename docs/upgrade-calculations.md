@@ -52,6 +52,12 @@ no check yet.
   show-stopper (no version for the target yet) or check manually.
   "Replace" and "Remove" are set by hand. WordPress packages are checked
   manually for now.
+  If other projects of the same CMS have estimated the package for the
+  same target major, a hint below the row names the first of them (final
+  versions first, then the newest). **Compare and take over** shows the row
+  and a chosen estimate side by side; there the row takes over its hours
+  and notes, or only its hours. Versions and to-do stay. The hint is shown
+  as long as the row's hours differ from an estimate.
 - **Custom packages**: the agency's own packages, published or not: their
   Composer vendor is one of the **Agency vendor names** in **Settings** (user
   menu), e.g. `portrino`. They are judged by their versions like

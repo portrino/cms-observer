@@ -1690,6 +1690,38 @@
         <source>calculation.take_previous</source>
         <target>Add to the editor</target>
       </trans-unit>
+      <trans-unit id="calculation.estimate_from" resname="calculation.estimate_from">
+        <source>calculation.estimate_from</source>
+        <target>Estimate from</target>
+      </trans-unit>
+      <trans-unit id="calculation.take_estimate" resname="calculation.take_estimate">
+        <source>calculation.take_estimate</source>
+        <target>Take over hours + notes</target>
+      </trans-unit>
+      <trans-unit id="calculation.compare_estimate" resname="calculation.compare_estimate">
+        <source>calculation.compare_estimate</source>
+        <target>Compare and take over</target>
+      </trans-unit>
+      <trans-unit id="calculation.more_estimates" resname="calculation.more_estimates">
+        <source>calculation.more_estimates</source>
+        <target>{count} more</target>
+      </trans-unit>
+      <trans-unit id="calculation.current" resname="calculation.current">
+        <source>calculation.current</source>
+        <target>Current</target>
+      </trans-unit>
+      <trans-unit id="calculation.field" resname="calculation.field">
+        <source>calculation.field</source>
+        <target>Field</target>
+      </trans-unit>
+      <trans-unit id="calculation.estimate_replaces" resname="calculation.estimate_replaces">
+        <source>calculation.estimate_replaces</source>
+        <target>Taking over replaces the current values of the row, versions and to-do stay.</target>
+      </trans-unit>
+      <trans-unit id="calculation.take_hours" resname="calculation.take_hours">
+        <source>calculation.take_hours</source>
+        <target>Take over hours only</target>
+      </trans-unit>
       <trans-unit id="calculation.change.added" resname="calculation.change.added">
         <source>calculation.change.added</source>
         <target>{label}: newly installed, added</target>

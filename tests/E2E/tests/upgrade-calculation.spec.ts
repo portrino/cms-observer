@@ -189,3 +189,26 @@ test('rows of a calculation can be added and removed before saving', async ({ pa
     await expect(page.locator('#upgrade-own-packages').getByRole('columnheader', { name: 'By' })).toBeHidden();
     await page.emulateMedia({ media: 'screen' });
 });
+
+// relies on the TER versions of news and pagelist in the demo snapshot: their notes differ in length
+test('the columns of both package sections line up', async ({ page, createProject }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const project = await createProject('e2e-upgrade-columns');
+    expect((await page.request.post('/api/v1/sites/report', {
+        headers: { Authorization: `Bearer ${project.token}` },
+        data: {
+            coreVersion: '13.4.20', phpVersion: '8.3.14', dbVersion: '10.11.19-MariaDB', domains: ['e2e-upgrade-columns.example.test'],
+            packages: [
+                { name: 'news', type: 'extension', title: 'News', version: '12.3.1', active: true },
+                { name: 'pagelist', type: 'extension', title: 'Page List', version: '3.8.0', active: true },
+            ],
+        },
+    })).status()).toBe(202);
+    await page.goto(`${project.url}/calculations/new?target=14`);
+    // the last third-party package moves down into the custom packages
+    await page.locator('#upgrade-packages tbody tr').last().getByRole('button', { name: /Move row/ }).press('ArrowDown');
+    await expect(page.locator('#upgrade-own-packages tbody tr')).toHaveCount(1);
+
+    const edges = (section: string) => page.locator(`#upgrade-${section} thead th`).evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().x)));
+    expect(await edges('own-packages')).toEqual(await edges('packages'));
+});

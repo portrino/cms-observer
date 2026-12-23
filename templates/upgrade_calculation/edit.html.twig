@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="container-fluid" data-controller="note-editor">
+<div class="container-fluid" data-controller="note-editor upgrade-estimate" data-action="upgrade-estimate:take->note-editor#takeEstimate">
     {% if based_on is defined %}
         <p class="text-muted">{{ 'calculation.based_on'|trans({date: based_on.createdAt|format_datetime('medium', 'short'), author: based_on.author}) }}</p>
     {% endif %}
@@ -85,7 +85,7 @@
                         </thead>
                         <tbody data-form-collection-target="rows" data-action="dragstart->form-collection#dragStart dragend->form-collection#dragEnd">
                             {% for entry in collection %}
-                                {{ u.form_row(entry, package, previous ?? []) }}
+                                {{ u.form_row(entry, package, previous ?? [], section == 'packages' ? estimates ?? [] : []) }}
                             {% endfor %}
                         </tbody>
                     </table>
@@ -127,6 +127,47 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'common.close'|trans }}"></button>
                 </div>
                 <iframe name="upgrade-preview" class="upgrade-preview" title="{{ 'calculation.preview'|trans }}"></iframe>
+            </div>
+        </div>
+    </div>
+
+    {# compares a package row with the estimates of other projects, and takes one over #}
+    <div class="modal fade" id="upgradeEstimate" tabindex="-1" aria-labelledby="upgradeEstimateTitle" aria-hidden="true" data-upgrade-estimate-target="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="upgradeEstimateTitle">{{ 'calculation.compare_estimate'|trans }}: <span data-upgrade-estimate-target="package"></span></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'common.close'|trans }}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3" data-upgrade-estimate-target="choice">
+                        <label class="form-label" for="upgradeEstimateChoice">{{ 'calculation.estimate_from'|trans }}</label>
+                        <select id="upgradeEstimateChoice" class="form-select" data-upgrade-estimate-target="select" data-action="upgrade-estimate#show"></select>
+                    </div>
+                    <table class="table table-sm upgrade-estimate-table">
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="visually-hidden">{{ 'calculation.field'|trans }}</span></th>
+                                <th scope="col">{{ 'calculation.current'|trans }}</th>
+                                <th scope="col">{{ 'calculation.estimate_from'|trans }} <a href="#" target="_blank" data-upgrade-estimate-target="project"></a></th>
+                            </tr>
+                        </thead>
+                        <tbody data-upgrade-estimate-target="rows">
+                            <tr data-field="minHours"><th scope="row">{{ 'calculation.min_h'|trans }}</th><td></td><td></td></tr>
+                            <tr data-field="maxHours"><th scope="row">{{ 'calculation.max_h'|trans }}</th><td></td><td></td></tr>
+                            <tr data-field="installedVersion"><th scope="row">{{ 'calculation.installed'|trans }}</th><td></td><td></td></tr>
+                            <tr data-field="targetVersion"><th scope="row">{{ 'calculation.target'|trans }}</th><td></td><td></td></tr>
+                            <tr data-field="status"><th scope="row">{{ 'calculation.todo'|trans }}</th><td></td><td></td></tr>
+                            <tr data-field="notes"><th scope="row">{{ 'calculation.notes'|trans }}</th><td></td><td></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-footer justify-content-start">
+                    <p class="small text-muted w-100">{{ 'calculation.estimate_replaces'|trans }}</p>
+                    <button type="button" class="btn btn-tertiary" data-action="upgrade-estimate#take" data-upgrade-estimate-notes-param="true">{{ 'calculation.take_estimate'|trans }}</button>
+                    <button type="button" class="btn btn-outline-tertiary" data-action="upgrade-estimate#take" data-upgrade-estimate-notes-param="false">{{ 'calculation.take_hours'|trans }}</button>
+                    <button type="button" class="btn btn-outline-neutral ms-auto" data-bs-dismiss="modal">{{ 'common.cancel'|trans }}</button>
+                </div>
             </div>
         </div>
     </div>

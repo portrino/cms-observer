@@ -17,6 +17,7 @@ use App\Entity\UpgradeCalculationVersion;
 use App\Entity\UpgradeItemStatus;
 use App\Entity\UpgradeSection;
 use App\Entity\Wordpress\CoreRelease as WordpressCoreRelease;
+use App\Service\UpgradeCalculationDrafter;
 use App\Tests\Functional\CreatesUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -472,6 +473,55 @@ class UpgradeCalculationTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('#upgrade-positions tbody', 'Core upgrade');
         self::assertSelectorTextNotContains('#upgrade-positions tbody', 'Junior');
+    }
+
+    public function testOffersTheEstimateOfAThirdPartyPackageFromAnotherProject(): void
+    {
+        $site = $this->typo3Site();
+        $news = static::getContainer()->get(UpgradeCalculationDrafter::class)->packageItems($site, 14)[0];
+        $estimate = static fn (UpgradeSection $section, float $hours, ?string $notes): UpgradeItem => new UpgradeItem(
+            $section, 'News', $news->package, $news->packageType, '11.0.0', '14.0.0', UpgradeItemStatus::Update, $hours, $hours + 2, $notes,
+        );
+        $this->otherCalculation('Own Package Project', 14, $estimate(UpgradeSection::OwnPackages, 9, 'Own package'));
+        $this->otherCalculation('Later Major Project', 15, $estimate(UpgradeSection::Packages, 8, 'Later major'));
+
+        $this->client->request('GET', '/projects/'.$site->getId().'/calculations/new?target=14');
+        self::assertSelectorNotExists('.upgrade-estimate', 'neither a custom package nor another major');
+
+        $other = $this->otherCalculation('Shop Project', 14, $estimate(UpgradeSection::Packages, 3, 'Templates of the list view'), final: true);
+        $this->otherCalculation('Draft Project', 14, $estimate(UpgradeSection::Packages, 1, null));
+        $this->client->request('GET', '/projects/'.$site->getId().'/calculations/new?target=14');
+        self::assertSelectorTextSame('#upgrade-packages .upgrade-estimate-text', 'Estimate from Shop Project: 3–5 h (11.0.0 → 14.0.0) · 1 more', 'a final one before a newer draft');
+        self::assertSelectorCount(2, '#upgrade-packages .upgrade-estimate template[data-estimate]');
+        self::assertSelectorExists('#upgrade-packages template[data-estimate]:first-of-type[data-project="Shop Project"][data-url="/calculations/'.$other->getCalculation()->getId().'?version='.$other->getId().'"]');
+        self::assertSelectorTextContains('#upgrade-packages template[data-estimate]:first-of-type', 'Templates of the list view');
+
+        $this->createCalculation($site, 'PM');
+        $calculation = $this->calculationOf($site);
+        $crawler = $this->client->request('GET', '/calculations/'.$calculation?->getId().'/edit');
+        self::assertSelectorExists('#upgrade-packages .upgrade-estimate', 'also when editing');
+
+        // the hours of the final one taken over, but not its notes: only the draft is left to offer
+        $form = $crawler->selectButton('Save as new version')->form(['upgrade_calculation_version[author]' => 'PM']);
+        $hours = $crawler->filter('#upgrade-packages input[name$="[minHours]"]')->attr('name');
+        $form[(string) $hours] = '3';
+        $form[str_replace('[minHours]', '[maxHours]', (string) $hours)] = '5';
+        $this->client->submit($form);
+        $this->client->request('GET', '/calculations/'.$calculation?->getId().'/edit');
+        self::assertSelectorTextSame('#upgrade-packages .upgrade-estimate-text', 'Estimate from Draft Project: 1–3 h (11.0.0 → 14.0.0)');
+    }
+
+    private function otherCalculation(string $name, int $targetMajor, UpgradeItem $item, bool $final = false): UpgradeCalculationVersion
+    {
+        $site = new Site($name, CmsType::Typo3, 'https://'.strtolower(strtr($name, ' ', '-')).'.test', 'hash-'.$name);
+        $this->entityManager->persist($site);
+        $this->entityManager->persist($calculation = new UpgradeCalculation($site, 13, $targetMajor));
+        $this->entityManager->persist($version = new UpgradeCalculationVersion(
+            calculation: $calculation, author: 'PM', hourlyRate: 100, managementPercent: 10, final: $final, items: [$item], note: null, remarks: null,
+        ));
+        $this->entityManager->flush();
+
+        return $version;
     }
 
     public function testRefreshLeavesRowsInTheirSection(): void

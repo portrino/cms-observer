@@ -1,4 +1,7 @@
 // Upgrade calculations: the editable and read-only row tables
+$upgrade-row-button-width: 2.25rem;
+$upgrade-note-width: 20rem;
+
 .upgrade-table {
     td {
         vertical-align: top;
@@ -26,7 +29,10 @@
         min-width: 5.5rem;
     }
 
+    // as wide as the notes button at most: a fixed width, not that of the notes in it, so the
+    // columns of all sections line up
     .upgrade-col-notes {
+        width: calc(#{$upgrade-note-width} + #{$table-cell-padding-x-sm * 2});
         min-width: 12rem;
     }
 
@@ -50,11 +56,14 @@
         color: var(--bs-secondary-color);
     }
 
-    // as high as the inputs of the row, their icon alone would make them higher
+    // as high as the inputs of the row, their icon alone would make them higher; a fixed
+    // width places the estimate hint below the fields
     .upgrade-handle,
     .upgrade-col-actions > .btn {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        width: $upgrade-row-button-width;
         height: $input-height-sm;
     }
 
@@ -68,7 +77,7 @@
         display: block;
         width: 100%;
         // a long first line is cut with an ellipsis instead of widening the table
-        max-width: 16rem;
+        max-width: $upgrade-note-width;
         text-align: left;
         border: var(--bs-border-width) solid var(--bs-border-color);
         background-color: var(--app-surface-bg);
@@ -114,6 +123,36 @@
         padding-left: calc(#{$input-padding-x-sm} + #{$input-border-width});
     }
 
+    // estimates of other projects: one line below the fields of the row, from the package to
+    // the notes; the handle and action cells around them are as wide as their button
+    .upgrade-estimate-row {
+        position: relative;
+
+        // close to the fields of its row, more room to the next one
+        > td {
+            padding-bottom: 1.875rem;
+        }
+    }
+
+    .upgrade-estimate {
+        position: absolute;
+        right: calc(#{$card-cap-padding-x} + #{$upgrade-row-button-width} + #{$table-cell-padding-x-sm * 2});
+        bottom: 0.5rem;
+        left: calc(0.25rem + #{$upgrade-row-button-width} + #{$table-cell-padding-x-sm});
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        // the arrow in line with the text of the package field
+        padding-left: calc(#{$input-padding-x-sm} + #{$input-border-width});
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .upgrade-estimate-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     // the same place in every section, at the right edge
     .upgrade-col-actions {
         width: 1%;
@@ -124,6 +163,22 @@
     .upgrade-notes {
         min-width: 12rem;
         white-space: normal;
+    }
+}
+
+// dialog comparing a row with an estimate of another project: two equal columns,
+// long links in notes wrap instead of widening it
+.upgrade-estimate-table {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+
+    // a fixed layout takes the widths of the first row
+    thead th:first-child {
+        width: 7rem;
+    }
+
+    .upgrade-estimate-differs > * {
+        background-color: var(--bs-warning-bg-subtle);
     }
 }
 
