@@ -101,8 +101,18 @@ class SiteCoreVersionEvaluator
      */
     public function majorStatusBySite(iterable $sites): array
     {
-        $status = [];
+        $versionsByType = [];
+        foreach ($sites as $site) {
+            if (null !== $version = $site->getCurrentCoreVersion()) {
+                $versionsByType[$site->getType()->value][$version] = $version;
+            }
+        }
+        $newerByType = [];
+        foreach ($versionsByType as $type => $versions) {
+            $newerByType[$type] = $this->releaseRepository(CmsType::from($type))->findNewerForVersions(array_values($versions));
+        }
 
+        $status = [];
         foreach ($sites as $site) {
             $version = $site->getCurrentCoreVersion();
             $siteId = (int) $site->getId();
@@ -113,7 +123,7 @@ class SiteCoreVersionEvaluator
                 continue;
             }
 
-            $newer = $this->newerReleases($site);
+            $newer = $newerByType[$site->getType()->value][$version] ?? $this->newerReleases($site);
 
             $status[$siteId] = [
                 'outdated' => [] !== $newer['inMajor'],

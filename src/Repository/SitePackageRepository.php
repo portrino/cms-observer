@@ -110,14 +110,26 @@ class SitePackageRepository extends ServiceEntityRepository
      */
     public function getPackageSummaryBySite(iterable $sites): array
     {
-        $summary = [];
+        $ids = [];
         foreach ($sites as $site) {
-            $packages = $this->findBy(['site' => $site]);
-            $summary[(int) $site->getId()] = [
-                'total' => count($packages),
-                'updatable' => count(array_filter($packages, static fn (SitePackage $package): bool => true === $package->isOutdated())),
-                'insecureCount' => count(array_filter($packages, static fn (SitePackage $package): bool => true === $package->isInsecure())),
-            ];
+            $ids[] = (int) $site->getId();
+        }
+        if ([] === $ids) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('p')
+            ->select('IDENTITY(p.site) AS site', 'COUNT(p.id) AS total', 'SUM(CASE WHEN p.outdated = true THEN 1 ELSE 0 END) AS updatable', 'SUM(CASE WHEN p.insecure = true THEN 1 ELSE 0 END) AS insecureCount')
+            ->where('p.site IN (:sites)')
+            ->setParameter('sites', $ids)
+            ->groupBy('p.site')
+            ->getQuery()
+            ->getArrayResult();
+
+        // a site without packages counts too, with zeros
+        $summary = array_fill_keys($ids, ['total' => 0, 'updatable' => 0, 'insecureCount' => 0]);
+        foreach ($rows as $row) {
+            $summary[(int) $row['site']] = ['total' => (int) $row['total'], 'updatable' => (int) $row['updatable'], 'insecureCount' => (int) $row['insecureCount']];
         }
 
         return $summary;

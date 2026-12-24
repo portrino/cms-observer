@@ -42,15 +42,26 @@ abstract class AbstractCoreReleaseRepository extends ServiceEntityRepository
             return [];
         }
 
-        $currentMajor = $this->majorOf($version);
+        return $this->newerInMajor($version, $this->findAll());
+    }
 
-        $newer = array_filter(
-            $this->findAll(),
-            static fn (CoreReleaseInterface $release): bool => $release->getMajor() === $currentMajor
-                && version_compare($release->getVersion(), $version, '>'),
-        );
+    /**
+     * findNewerThan() and findLatestInNewerMajor() for several versions, loading the releases
+     * once: for each site of a list, they took a second for 40 sites.
+     *
+     * @param list<string> $versions
+     *
+     * @return array<string, array{inMajor: list<T>, newerMajor: ?T}> by version
+     */
+    public function findNewerForVersions(array $versions): array
+    {
+        $releases = $this->findAll();
+        $newer = [];
+        foreach ($versions as $version) {
+            $newer[$version] = ['inMajor' => $this->newerInMajor($version, $releases), 'newerMajor' => $this->latestInNewerMajor($version, $releases)];
+        }
 
-        return $this->newestFirst($newer);
+        return $newer;
     }
 
     /**
@@ -87,10 +98,20 @@ abstract class AbstractCoreReleaseRepository extends ServiceEntityRepository
             return null;
         }
 
+        return $this->latestInNewerMajor($version, $this->findAll());
+    }
+
+    /**
+     * @param array<T> $releases
+     *
+     * @return T|null
+     */
+    private function latestInNewerMajor(string $version, array $releases): ?CoreReleaseInterface
+    {
         $currentMajor = $this->majorOf($version);
 
         $newerMajorReleases = array_filter(
-            $this->findAll(),
+            $releases,
             fn (CoreReleaseInterface $release): bool => $release->getMajor() > $currentMajor && $this->countsForNewerMajor($release),
         );
 
@@ -112,6 +133,22 @@ abstract class AbstractCoreReleaseRepository extends ServiceEntityRepository
     protected function countsForNewerMajor(CoreReleaseInterface $release): bool
     {
         return true;
+    }
+
+    /**
+     * @param array<T> $releases
+     *
+     * @return list<T>
+     */
+    private function newerInMajor(string $version, array $releases): array
+    {
+        $currentMajor = $this->majorOf($version);
+
+        return $this->newestFirst(array_filter(
+            $releases,
+            static fn (CoreReleaseInterface $release): bool => $release->getMajor() === $currentMajor
+                && version_compare($release->getVersion(), $version, '>'),
+        ));
     }
 
     /**
