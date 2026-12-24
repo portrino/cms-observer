@@ -123,6 +123,15 @@ only), not the dev one. `ddev e2e-reset` recreates it with the demo projects
 of `app:demo:seed --offline`, their fixed release data and the E2E logins;
 run it again whenever a run left something behind or the snapshot changed.
 
+For performance checks, add projects shaped like a production Observer's
+(half TYPO3, half WordPress, about 30 packages each, two large multisites)
+to the E2E database, then open the pages there with the profiler; `ddev
+e2e-reset` removes them again:
+
+```bash
+ddev exec "DATABASE_URL='mysql://db:db@db:3306/e2e?charset=utf8mb4' php bin/console app:demo:seed --force --projects=33"
+```
+
 It creates these logins, which also open the E2E site in the browser:
 
 | Email | Password | Used by |

@@ -6,6 +6,7 @@ namespace App\Service\Demo;
 
 use App\Dto\PackageReport;
 use App\Dto\SiteReportRequest;
+use App\Entity\CmsType;
 use App\Entity\Organization;
 use App\Entity\PackageType;
 use App\Entity\Site;
@@ -78,6 +79,74 @@ class DemoSeeder
         $this->rateTerVersions();
 
         return count(DemoProjects::PROJECTS);
+    }
+
+    /**
+     * Projects shaped like a production Observer's, to check how pages perform with them: half
+     * TYPO3, half WordPress, about 30 packages each and two large multisites. Each takes the
+     * packages of a demo project of its CMS and adds generated ones.
+     *
+     * @return int the projects created
+     */
+    public function seedLoadProjects(int $count): int
+    {
+        $templates = [CmsType::Typo3->value => [], CmsType::WordPress->value => []];
+        foreach (DemoProjects::PROJECTS as $project) {
+            if (isset($templates[$project[1]->value])) {
+                $templates[$project[1]->value][] = $project;
+            }
+        }
+
+        for ($number = 1; $number <= $count; ++$number) {
+            $type = 0 === $number % 2 || $number >= $count - 1 ? CmsType::WordPress : CmsType::Typo3;
+            $candidates = $templates[$type->value];
+            [, , $sla, $core, $php, $db, $platform, $packages] = $candidates[$number % count($candidates)];
+            $packages += self::generatedPackages($type, self::packageCountOf($number, $count) - count($packages));
+
+            $site = new Site(sprintf('Load test %02d', $number), $type, sprintf('https://load-test-%02d.example.test', $number), new SiteTokenFactory()->generate()[1], $sla);
+            $this->entityManager->persist($site);
+            $this->entityManager->flush();
+            foreach ([0, 1] as $state) {
+                $this->report($site, $core[$state], $php, $db, $platform, self::versionsOf($packages, 1 + $state), $packages);
+            }
+            // the ingestion keeps every package it loaded, which slows down each following project
+            $this->entityManager->clear();
+        }
+        $this->rateTerVersions();
+
+        return $count;
+    }
+
+    /** 24 to 36 packages, the last two projects 56 and 66 like large WordPress multisites */
+    private static function packageCountOf(int $number, int $count): int
+    {
+        return match ($number) {
+            $count => 66,
+            $count - 1 => 56,
+            default => 24 + ($number * 7) % 13,
+        };
+    }
+
+    /**
+     * Made-up packages, every third with an update between the two reports.
+     *
+     * @return array<string, array{string, string, string, ?string, string}>
+     */
+    private static function generatedPackages(CmsType $type, int $count): array
+    {
+        $packages = [];
+        for ($number = 1; $number <= $count; ++$number) {
+            $key = sprintf(CmsType::Typo3 === $type ? 'load_ext_%02d' : 'load-plugin-%02d', $number);
+            $packages[$key] = [
+                sprintf('Load test package %d', $number),
+                sprintf('1.%d.0', $number),
+                sprintf(0 === $number % 3 ? '1.%d.1' : '1.%d.0', $number),
+                CmsType::Typo3 === $type ? 'load-test/'.str_replace('_', '-', $key) : null,
+                CmsType::Typo3 === $type ? 'extension' : 'plugin',
+            ];
+        }
+
+        return $packages;
     }
 
     /**

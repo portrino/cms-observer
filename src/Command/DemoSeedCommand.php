@@ -55,6 +55,7 @@ class DemoSeedCommand extends Command
         $this
             ->addOption('sync', null, InputOption::VALUE_NONE, 'Fetch the release data from TER, Packagist, wordpress.org & co. afterwards, and draft an upgrade calculation')
             ->addOption('offline', null, InputOption::VALUE_NONE, 'Write a fixed snapshot of the release data instead, without any request; only on an Observer without release data')
+            ->addOption('projects', null, InputOption::VALUE_REQUIRED, 'Instead of the demo projects, add this many generated ones shaped like a production Observer\'s (half TYPO3, half WordPress, about 30 packages each), to check how pages perform')
             ->addOption('force', null, InputOption::VALUE_NONE, 'Add the demo projects although there are projects already; not with APP_ENV=prod')
             ->addOption('write-snapshot', null, InputOption::VALUE_NONE, 'Write the release data of this Observer as the --offline snapshot (after --sync on an empty database), instead of seeding');
     }
@@ -78,6 +79,11 @@ class DemoSeedCommand extends Command
         // before the reports, which are rated as they come in
         if ($offline) {
             $io->success(sprintf('Wrote %d rows of release data from the snapshot.', $this->releaseData->import()));
+        }
+        if (0 < $loadProjects = (int) $input->getOption('projects')) {
+            $io->success(sprintf('Created %d load test projects with their reports.', $this->seeder->seedLoadProjects($loadProjects)));
+
+            return Command::SUCCESS;
         }
         $io->success(sprintf('Created %d demo projects with their reports.', $this->seeder->seedProjects()));
         if (!$offline && true !== $input->getOption('sync')) {

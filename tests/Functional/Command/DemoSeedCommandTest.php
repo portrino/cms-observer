@@ -46,6 +46,27 @@ class DemoSeedCommandTest extends KernelTestCase
         self::assertSame(100.0, static::getContainer()->get(AgencySettingsRepository::class)->get()->getDefaultHourlyRate(), 'rates for the calculations');
     }
 
+    public function testSeedsLoadTestProjectsShapedLikeAProductionObserverInsteadOfTheDemo(): void
+    {
+        $kernel = self::bootKernel();
+        $tester = new CommandTester(new Application($kernel)->find('app:demo:seed'));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--force' => true, '--projects' => '3']));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $shapes = [];
+        foreach (['Load test 01', 'Load test 02', 'Load test 03'] as $name) {
+            $site = $entityManager->getRepository(Site::class)->findOneBy(['name' => $name]) ?? self::fail($name.' missing');
+            $shapes[$name] = [$site->getType(), $entityManager->getRepository(SitePackage::class)->count(['site' => $site])];
+        }
+        self::assertSame([
+            'Load test 01' => [CmsType::Typo3, 31],
+            'Load test 02' => [CmsType::WordPress, 56],
+            'Load test 03' => [CmsType::WordPress, 66],
+        ], $shapes, 'about 30 packages, the last two large multisites');
+        self::assertNull($entityManager->getRepository(Site::class)->findOneBy(['name' => DemoProjects::CALCULATION_PROJECT]), 'instead of the demo projects');
+    }
+
     public function testDoesNothingOnAnObserverWithProjectsUnlessForced(): void
     {
         $kernel = self::bootKernel();
